@@ -81,4 +81,8 @@ internal static class ErrorCatalog
     public static FeintlaneError RequestOutOfScope() => new(
         ErrorCodes.RequestOutOfScope,
         "An attack built a request that would leave the target, and Feintlane refused to send it. This is a bug in Feintlane: please report it at https://github.com/feintlane/feintlane/issues with the attack id, without tokens or responses.");
+
+    public static FeintlaneError FindingWithoutAnswer(string attackId) => new(
+        ErrorCodes.FindingWithoutAnswer,
+        $"Attack {attackId} reported a finding for a request the API never answered, and Feintlane refused it: a finding needs a response that proves it. This is a bug in Feintlane: please report it at https://github.com/feintlane/feintlane/issues with the attack id, without tokens or responses.");
 }

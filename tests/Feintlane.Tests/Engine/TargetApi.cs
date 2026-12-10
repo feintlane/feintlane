@@ -44,11 +44,15 @@ public sealed class TargetApi : IAsyncDisposable
 
         app.Use(async (context, next) =>
         {
+            context.Request.EnableBuffering();
+            var body = await new StreamReader(context.Request.Body, leaveOpen: true).ReadToEndAsync();
+            context.Request.Body.Position = 0;
             api.Requests.Enqueue(new RecordedRequest(
                 context.Request.Method,
                 context.Request.Host.Value ?? string.Empty,
                 context.Features.Get<IHttpRequestFeature>()?.RawTarget is { Length: > 0 } raw ? raw : $"{context.Request.Path}{context.Request.QueryString}",
-                context.Request.Headers.ToDictionary(header => header.Key, header => header.Value.ToString(), StringComparer.OrdinalIgnoreCase)));
+                context.Request.Headers.ToDictionary(header => header.Key, header => header.Value.ToString(), StringComparer.OrdinalIgnoreCase),
+                body));
             await next(context);
         });
 
@@ -74,6 +78,15 @@ public sealed class TargetApi : IAsyncDisposable
         });
         app.MapGet("/cookies", (HttpRequest request) => request.Headers.Cookie.ToString());
         app.MapGet("/big", () => Results.Bytes(new byte[LargeBodyBytes], "application/octet-stream"));
+        // Answers with the request it got, headers and cookies included, the way TRACE does on a misconfigured server.
+        app.Map("/echo", (HttpRequest request) => Results.Text(
+            string.Join("\r\n", request.Headers.Select(header => $"{header.Key}: {header.Value}")), "message/http"));
+        app.MapGet("/session", (HttpResponse response) =>
+        {
+            response.Cookies.Append("session", "server-session-value", new CookieOptions { HttpOnly = true, Path = "/" });
+            return "signed in";
+        });
+        app.MapGet("/long", () => new string('x', 5000));
         app.Map("/{**path}", () => "ok");
 
         await app.StartAsync();

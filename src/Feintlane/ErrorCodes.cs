@@ -21,4 +21,5 @@ internal static class ErrorCodes
     public const string RequestTimeoutOutOfRange = "FL1016";
     public const string HandlerFollowsRedirects = "FL1017";
     public const string RequestOutOfScope = "FL1018";
+    public const string FindingWithoutAnswer = "FL1019";
 }
