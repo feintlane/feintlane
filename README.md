@@ -20,7 +20,7 @@ sending fields the API should not accept, leaving the token out, sending what th
 the exact request that proves it, so you can run it again yourself.
 
 > **Status: pre-release.** The project, its checks and its release pipeline are in place; the scanner is being built.
-> Nothing here scans anything yet.
+> Nothing here scans anything yet. See the [roadmap](#roadmap) for what is built and what comes next.
 
 ## Why
 
@@ -28,6 +28,40 @@ Most API breaches are not clever. One user asks for `/orders/1042` instead of `/
 order. Broken object-level and function-level authorization have topped the OWASP API Security Top 10 since it began,
 and generic web scanners and fuzzers are weakest exactly there: they test one user at a time, so they cannot see that
 user A just read user B's data.
+
+## How it works
+
+A scan is a pipeline. Every request leaves through one gate, and every finding passes through one judge.
+
+```mermaid
+flowchart LR
+    doc["OpenAPI document<br/>(URL or file)"] --> map["1 · Endpoint map<br/>paths, parameters, bodies"]
+    ids["Test identities<br/>anonymous, user A,<br/>user B, admin"] --> plan
+    map --> plan["2 · Attack plans<br/>built-in catalog,<br/>optional AI planner"]
+    plan --> engine["3 · HTTP engine<br/>scope lock, request budget,<br/>safe mode"]
+    engine -- requests --> api[("Your API")]
+    api -- responses --> check{"4 · Deterministic<br/>check"}
+    check -- proven --> finding["5 · Finding<br/>with a curl command<br/>that reproduces it"]
+    check -- not proven --> dropped["Dropped,<br/>never reported"]
+    finding --> report["6 · Report<br/>console, JSON, SARIF"]
+```
+
+1. **Map the API.** Feintlane reads the OpenAPI document (2.0, 3.0 or 3.1) and builds a map of every endpoint: its
+   path, parameters, request body and the security it declares, with a valid sample value for each input.
+2. **Plan the attacks.** For each endpoint it picks the attacks that apply, from a catalog mapped to the
+   [OWASP API Security Top 10](https://owasp.org/API-Security/): leave the token out, forge it, ask for another user's
+   object as user B, call an admin function as a normal user, send a field the API should not accept. An AI model may
+   suggest more plans; it cannot add a check of its own.
+3. **Send them safely.** Every request goes through one engine that sends only to the host you named, stops at the
+   request budget, follows no redirect and names itself in its `User-Agent`. Methods that change data run only when you
+   turn them on.
+4. **Judge with code.** A response is a finding only when a deterministic check proves it: user B got user A's order,
+   the request without a token got the data, the response holds a stack trace. Anything less is dropped, so a report
+   is worth reading.
+5. **Keep the proof.** Each finding carries its attack id, its OWASP category, a severity, the request and an excerpt of
+   the response, and a `curl` command that reproduces it. Tokens and cookies are masked everywhere.
+6. **Report.** On the console, as JSON, or as SARIF for GitHub code scanning, with an exit code your pipeline can fail
+   on.
 
 ## What it aims to be
 
@@ -43,6 +77,39 @@ user A just read user B's data.
   coding assistant can scan, fix and verify in one loop.
 - **AI optional.** Bring your own model (Claude, OpenAI, Azure OpenAI, a local Ollama) or none at all. Secrets are
   masked before anything is sent to a model.
+
+## Roadmap
+
+Feintlane is built in stages. Each stage ships something usable on its own and has to work before the next one starts.
+
+```mermaid
+flowchart LR
+    foundation["Foundation"]:::done --> engine["Core engine<br/>and first scans"]:::now
+    engine --> authz["Authorization<br/>attacks"]:::planned
+    authz --> coverage["Wider<br/>coverage"]:::planned
+    coverage --> ci["In your tests<br/>and CI"]:::planned
+    ci --> agents["AI agents<br/>and MCP"]:::planned
+    agents --> stable["1.0"]:::planned
+
+    classDef done fill:#1a7f37,stroke:#1a7f37,color:#ffffff
+    classDef now fill:#bf8700,stroke:#bf8700,color:#ffffff
+    classDef planned fill:#f6f8fa,stroke:#8c959f,color:#24292f
+```
+
+Green is done, amber is being built, grey is planned.
+
+| Stage | What you get | Status |
+| --- | --- | --- |
+| **Foundation** | The project's rules and checks, CI on Linux, Windows and macOS, and a release pipeline that publishes to NuGet without stored keys. | Done |
+| **Core engine and first scans** | `feintlane scan --spec <document> --target <url>`: OpenAPI reading, test identities, the HTTP engine with its scope lock and request budget, findings with `curl` proof, and the first attacks: missing or forged tokens (API2) and misconfiguration such as open CORS, missing security headers, leaked stack traces and `TRACE` (API8). Measured against a deliberately vulnerable sample API in this repository. | In progress |
+| **Authorization attacks** | What Feintlane is for: several identities in one scan, ids harvested from real responses and replayed across users and roles, to find broken object-level (API1), function-level (API5) and property-level (API3) authorization. | Planned |
+| **Wider coverage** | Injection and schema-based fuzzing, unrestricted resource consumption (API4), server-side request forgery (API7), undocumented and forgotten endpoints (API9). Detection and false-positive rates published against public vulnerable APIs. | Planned |
+| **In your tests and CI** | `Feintlane.Testing` to scan from an xUnit test through `WebApplicationFactory`, with no port and no network; a GitHub Action; a comparison with the last scan that shows new and fixed findings. | Planned |
+| **AI agents and MCP** | An optional planner that proposes multi-step attacks the catalog cannot, which the engine still runs and judges; an MCP server, so an AI coding assistant can scan, fix and verify a finding in one loop. Bring your own model or none; secrets are masked before anything reaches a model. | Planned |
+| **1.0** | A stable public API, a documentation site, and every attack documented with its id, risk and fix. | Planned |
+
+Every stage keeps the same promises: no finding without proof, requests only to the target you named, nothing that
+helps evade defences, and no call home.
 
 ## Responsible use
 

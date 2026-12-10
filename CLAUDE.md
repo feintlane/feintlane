@@ -118,7 +118,8 @@ Every failure falls into exactly one category. Pick the mechanism from the categ
 - Breaking changes are allowed before 1.0 and must be listed under the version in `CHANGELOG.md`.
 - **Every new option has a default the user never has to think about.** Leaving it out must be right for most users and safe for all; an option only exists for the case its default cannot cover, and its doc comment names that case. Reason: Feintlane is meant to be quick to adopt, and every option a newcomer must understand before the first scan is a cost.
 - The README is the way in: what Feintlane is, a quick start that gets a first report, and where to read on. Reference tables live in `docs/`. Keep it short enough to read in a few minutes.
-- Plans, phases and dates stay out of the repository: they live in the git-ignored `ROADMAP.md` and `private/`. Public files describe what Feintlane does, not what it will do next.
+- **The README's roadmap is the only public plan.** It shows stages by what a user gets and whether each is done, in progress or planned: no dates, no internal numbering, no internal reasoning. When a stage's status changes, the roadmap changes in the same pull request. Reason: users and contributors need to see where Feintlane is going, but dates and detailed plans change too often to publish and would read as promises.
+- Detailed plans, phases and dates stay out of the repository: they live in the git-ignored `ROADMAP.md` and `private/`. Every other public file describes what Feintlane does, not what it will do next.
 
 ### 11. Tests
 
