@@ -17,4 +17,10 @@ internal sealed record ApiMap
 
     /// <summary>What the reader noticed but could work around, as <c>pointer: message</c>.</summary>
     public required IReadOnlyList<string> Warnings { get; init; }
+
+    /// <summary>
+    /// The 1-based line of each path's entry under <c>paths</c> in the document, for reports that point at it. A path
+    /// whose line is not known is missing.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> PathLines { get; init; } = new Dictionary<string, int>();
 }

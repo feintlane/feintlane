@@ -85,4 +85,9 @@ internal static class ErrorCatalog
     public static FeintlaneError FindingWithoutAnswer(string attackId) => new(
         ErrorCodes.FindingWithoutAnswer,
         $"Attack {attackId} reported a finding for a request the API never answered, and Feintlane refused it: a finding needs a response that proves it. This is a bug in Feintlane: please report it at https://github.com/feintlane/feintlane/issues with the attack id, without tokens or responses.");
+
+    public static FeintlaneError DocumentDownloadTimedOut(string url, TimeSpan timeout) => new(
+        ErrorCodes.DocumentDownloadTimedOut,
+        string.Create(CultureInfo.InvariantCulture,
+            $"The OpenAPI document at '{url}' did not arrive within {timeout.TotalSeconds} seconds. Check that the API is running and serves its document at the URL given with --spec, or save the document to a file and give its path."));
 }

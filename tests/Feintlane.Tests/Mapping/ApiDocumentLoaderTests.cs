@@ -2,6 +2,7 @@ using Feintlane.Mapping;
 using Feintlane.Tests.Samples;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Feintlane.Tests.Mapping;
 
@@ -124,6 +125,42 @@ public sealed class ApiDocumentLoaderTests(VulnApiHost api) : IClassFixture<Vuln
         Assert.Contains("404", error.Message, StringComparison.Ordinal);
         Assert.Contains("http://localhost/missing.json", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(secret, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_document_that_does_not_arrive_in_time_is_reported()
+    {
+        var started = new TaskCompletionSource();
+        await using var server = await DocumentServer.StartAsync(app => app.MapGet("/openapi.json", async (HttpContext context) =>
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, context.RequestAborted);
+        }));
+        using var http = server.CreateInvoker();
+        var time = new FakeTimeProvider();
+
+        var loading = new ApiDocumentLoader(http, time).LoadAsync("http://localhost/openapi.json", CancellationToken.None);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        time.Advance(ApiDocumentLoader.DownloadTimeout);
+
+        var error = Assert.Single((await loading.WaitAsync(TimeSpan.FromSeconds(10))).Errors);
+        Assert.Equal(ErrorCodes.DocumentDownloadTimedOut, error.Code);
+        Assert.Contains("http://localhost/openapi.json", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(PublicDocuments.Swagger2)]
+    [InlineData(PublicDocuments.OpenApi30)]
+    [InlineData(PublicDocuments.OpenApi31)]
+    public async Task Every_path_of_a_document_is_found_on_its_line(string name)
+    {
+        var lines = await File.ReadAllLinesAsync(PublicDocuments.Path(name));
+
+        var map = await PublicDocuments.ReadAsync(name);
+
+        var paths = map.Endpoints.Select(endpoint => endpoint.Path).Distinct().ToList();
+        Assert.Equal(paths.Order(StringComparer.Ordinal), map.PathLines.Keys.Order(StringComparer.Ordinal));
+        Assert.All(paths, path => Assert.Contains($"\"{path}\"", lines[map.PathLines[path] - 1], StringComparison.Ordinal));
     }
 
     [Fact]
