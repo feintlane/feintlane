@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
 
@@ -40,13 +41,66 @@ internal static class ApiDocumentReader
         var map = new ApiMapBuilder().Build(read.Document, read.Diagnostic);
         return map.Endpoints.Count == 0
             ? ApiMapResult.Failure(ErrorCatalog.DocumentHasNoOperations(source))
-            : ApiMapResult.Success(map);
+            : ApiMapResult.Success(map with { PathLines = PathLines(Bytes(document)) });
     }
+
+    /// <summary>The line of every key under the top-level <c>paths</c> object; empty if the text cannot be walked.</summary>
+    internal static Dictionary<string, int> PathLines(ReadOnlySpan<byte> json)
+    {
+        var offsets = new List<(string Path, long Offset)>();
+        try
+        {
+            var reader = new Utf8JsonReader(json, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            while (reader.Read())
+            {
+                if (reader.TokenType != JsonTokenType.PropertyName || reader.CurrentDepth != 1)
+                    continue;
+
+                if (!reader.ValueTextEquals("paths"u8))
+                {
+                    reader.Skip();
+                    continue;
+                }
+
+                reader.Read();
+                if (reader.TokenType != JsonTokenType.StartObject)
+                    break;
+
+                while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                {
+                    offsets.Add((reader.GetString()!, reader.TokenStartIndex));
+                    reader.Skip();
+                }
+
+                break;
+            }
+        }
+        catch (JsonException)
+        {
+            // The document was read already; without lines, reports point at the document as a whole.
+            return [];
+        }
+
+        var lines = new Dictionary<string, int>(StringComparer.Ordinal);
+        var line = 1;
+        var counted = 0L;
+        foreach (var (path, offset) in offsets.OrderBy(entry => entry.Offset))
+        {
+            line += json[(int)counted..(int)offset].Count((byte)'\n');
+            counted = offset;
+            lines.TryAdd(path, line);
+        }
+
+        return lines;
+    }
+
+    private static ReadOnlySpan<byte> Bytes(MemoryStream document) =>
+        document.TryGetBuffer(out var buffer) ? buffer.AsSpan() : document.ToArray();
 
     // A JSON document is an object, so its first character after a byte order mark and white space is '{'.
     private static bool StartsLikeJson(MemoryStream document)
     {
-        ReadOnlySpan<byte> bytes = document.TryGetBuffer(out var buffer) ? buffer.AsSpan() : document.ToArray();
+        var bytes = Bytes(document);
         if (bytes.StartsWith("﻿"u8))
             bytes = bytes[3..];
 

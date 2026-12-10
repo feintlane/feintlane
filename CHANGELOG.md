@@ -15,6 +15,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `Finding`, `FindingProof` and `ProofVariable`: a proved hole with its attack id, OWASP category, severity, endpoint, identity and evidence, and a `curl` command that sends the proving request again, reading credentials from environment variables. Credentials, and cookie values the API sets, never appear in a finding. See [docs/findings.md](docs/findings.md).
 - The first attacks, run on every endpoint against an API's sample requests: an endpoint that answers without the credentials its document asks for (`FA201`), a forged token signature (`FA202`), an expired token (`FA203`) and an unsigned `alg: none` token (`FA204`); CORS that lets any origin read with credentials (`FA801`), a missing `X-Content-Type-Options: nosniff` (`FA802`), a stack trace in a response (`FA803`) and `TRACE` echoing the request (`FA804`). See [docs/attacks.md](docs/attacks.md). Not yet reachable from the command line.
 
+- `FeintlaneScanner.ScanAsync` runs a whole scan from `ScanOptions` and returns a `ScanResult` with the findings and the traffic it took (`ScanTraffic`). Cancelling it throws `ScanCanceledException`, which holds the findings proved before. `SafetyMode` is now public. See [docs/reports.md](docs/reports.md).
+- Reports: `TextReportWriter`, `JsonReportWriter` and `SarifReportWriter` (SARIF 2.1.0, for GitHub code scanning), behind `IReportWriter`. See [docs/reports.md](docs/reports.md).
+- An OpenAPI document given by URL must arrive within 60 seconds (`FL1020`).
+
 ### Changed
 
 - The header of a JSON Web Token is no longer masked in a proof: it is the same for every user. The claims and the signature still are.

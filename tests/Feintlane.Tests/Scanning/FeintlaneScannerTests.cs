@@ -1,0 +1,93 @@
+using Feintlane.Tests.Samples;
+
+namespace Feintlane.Tests.Scanning;
+
+public sealed class FeintlaneScannerTests : IDisposable
+{
+    private readonly VulnApiHost api = new();
+
+    [Fact]
+    public async Task A_scan_of_the_sample_api_reports_its_holes_and_what_it_took()
+    {
+        var result = await SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api));
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.Complete);
+        Assert.Equal(SampleApiTarget.Document, result.Document);
+        Assert.Equal("http://localhost", result.Target);
+        Assert.False(string.IsNullOrWhiteSpace(result.ApiTitle));
+        Assert.Equal(api.Endpoints().Count(endpoint => endpoint.StartsWith("GET ", StringComparison.Ordinal) && !endpoint.Contains("openapi", StringComparison.Ordinal)), result.EndpointCount);
+        Assert.InRange(result.Traffic.Sent, 1, result.Traffic.RequestBudget);
+        Assert.False(result.Traffic.BudgetExhausted);
+
+        var expected = ExpectedFindings.Markers().Where(marker => marker.IsHole).Select(marker => $"{marker.Attack} {marker.Endpoint}");
+        Assert.Equal(expected.Order(StringComparer.Ordinal), result.Findings.Select(finding => $"{finding.AttackId} {finding.Endpoint}").Order(StringComparer.Ordinal));
+        Assert.Equal(result.Findings.OrderByDescending(finding => finding.Severity).Select(finding => finding.Severity), result.Findings.Select(finding => finding.Severity));
+    }
+
+    [Fact]
+    public async Task A_document_that_cannot_be_read_is_a_failed_result_and_nothing_is_attacked()
+    {
+        using var counter = new CountingHandler(api.CreateHandler());
+        var missing = Path.Combine(Path.GetTempPath(), $"feintlane-{Guid.NewGuid():N}.json");
+
+        var result = await SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api, missing), counter);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(ErrorCodes.DocumentFileNotFound, Assert.Single(result.Errors).Code);
+        Assert.Empty(result.Findings);
+        Assert.Equal(0, counter.Requests);
+    }
+
+    [Theory]
+    [InlineData("not a url", null, ErrorCodes.TargetInvalid)]
+    [InlineData("http://localhost", "alice=Bearer", ErrorCodes.IdentityMalformed)]
+    public async Task A_configuration_mistake_throws_before_any_request(string target, string? identity, string code)
+    {
+        using var counter = new CountingHandler(api.CreateHandler());
+        var options = SampleApiTarget.Options(api) with { Target = target, Identities = identity is null ? [] : [identity] };
+
+        var error = await Assert.ThrowsAsync<FeintlaneException>(() => SampleApiTarget.ScanAsync(api, options, counter));
+
+        Assert.Equal(code, error.Error.Code);
+        Assert.Equal(0, counter.Requests);
+    }
+
+    [Fact]
+    public async Task A_budget_out_of_range_throws_before_any_request()
+    {
+        var options = SampleApiTarget.Options(api) with { RequestBudget = 0 };
+
+        var error = await Assert.ThrowsAsync<FeintlaneException>(() => FeintlaneScanner.ScanAsync(options));
+
+        Assert.Equal(ErrorCodes.RequestBudgetOutOfRange, error.Error.Code);
+    }
+
+    [Fact]
+    public async Task A_cancelled_scan_stops_and_keeps_what_it_proved()
+    {
+        using var cancellation = new CancellationTokenSource();
+        using var counter = new CountingHandler(api.CreateHandler(), cancelAfter: 12, cancellation);
+
+        var cancelled = await Assert.ThrowsAsync<ScanCanceledException>(
+            () => SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api), counter, cancellation.Token));
+
+        var result = cancelled.Result;
+        var expected = ExpectedFindings.Markers().Where(marker => marker.IsHole).Select(marker => $"{marker.Attack} {marker.Endpoint}").ToHashSet();
+        Assert.True(result.Succeeded);
+        Assert.False(result.Complete);
+        Assert.All(result.Findings, finding => Assert.Contains($"{finding.AttackId} {finding.Endpoint}", expected));
+        Assert.True(counter.Requests < 30, $"{counter.Requests} requests went out after the scan was cancelled at 12.");
+    }
+
+    [Fact]
+    public async Task A_small_budget_is_kept_and_reported()
+    {
+        var result = await SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api) with { RequestBudget = 5 });
+
+        Assert.Equal(5, result.Traffic.Sent);
+        Assert.True(result.Traffic.BudgetExhausted);
+    }
+
+    public void Dispose() => api.Dispose();
+}

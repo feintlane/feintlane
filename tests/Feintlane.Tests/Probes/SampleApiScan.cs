@@ -25,8 +25,8 @@ internal static class SampleApiScan
             NullLogger.Instance);
 
         var context = new ProbeContext(result.Map, identities, engine, TimeProvider.System);
-        var findings = await new ProbeRunner(probes).RunAsync(context, CancellationToken.None);
-        return (findings, engine.RequestsSent);
+        var run = await new ProbeRunner(probes).RunAsync(context, CancellationToken.None);
+        return (run.Findings, engine.RequestsSent);
     }
 
     /// <summary>A valid token as the default identity and an expired one as <c>expired</c>.</summary>

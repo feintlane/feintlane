@@ -18,6 +18,7 @@ body; a URL appears without its query string, where keys and tokens travel.
 | `FL1006` | The document describes no operations | The document has no paths, or its paths have no operations, so there is nothing to scan. | Check that `--spec` points at the API's full document and not at an empty or partial one. |
 | `FL1007` | The document could not be downloaded | The server answered the request for the document with an error status, such as 404 or 401. | Check the URL, and that the API is running and serves its document there. |
 | `FL1008` | The document URL redirects | The server answered with a redirect. Feintlane never follows a redirect, so that it never sends a request to a host you did not name. | Give the URL the redirect points to. |
+| `FL1020` | The document did not arrive in time | The server at the `--spec` URL took more than 60 seconds to send the document: the API is not running, is still starting, or is too slow to serve it. | Check that the API is running and serves its document at that URL, or save the document to a file and give its path with `--spec`. |
 
 ## Identities and the target
 
