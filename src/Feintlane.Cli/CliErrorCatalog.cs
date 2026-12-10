@@ -1,0 +1,13 @@
+namespace Feintlane.Cli;
+
+/// <summary>Every message of the command's own errors, each saying what went wrong and how to fix it.</summary>
+internal static class CliErrorCatalog
+{
+    public static FeintlaneError ReportNotWritten(string option, string path, string kind) => new(
+        CliErrorCodes.ReportNotWritten,
+        $"The report given with {option} could not be written to '{path}' ({kind}). Check that its folder exists and that you may write there.");
+
+    public static FeintlaneError ReportPathsClash(string path) => new(
+        CliErrorCodes.ReportPathsClash,
+        $"--json and --sarif both name '{path}', so one report would overwrite the other. Give each report a file of its own.");
+}

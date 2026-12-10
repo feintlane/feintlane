@@ -4,9 +4,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // A deliberately vulnerable API answers only on this machine, whatever --urls or ASPNETCORE_URLS say. The Server header
 // is off so that no response gives away more than the holes marked in the code.
+var port = builder.Configuration.GetValue("Port", 5080);
 builder.WebHost.ConfigureKestrel(kestrel =>
 {
-    kestrel.ListenLocalhost(builder.Configuration.GetValue("Port", 5080));
+    kestrel.ListenLocalhost(port);
     kestrel.AddServerHeader = false;
 });
 
@@ -34,5 +35,7 @@ app.UseCors();
 app.MapOpenApi();
 app.MapAuthenticationEndpoints();
 app.MapMisconfigurationEndpoints();
+
+app.Lifetime.ApplicationStarted.Register(() => SampleTokens.Announce(app, port));
 
 app.Run();

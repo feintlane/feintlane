@@ -23,4 +23,6 @@ internal static class ErrorCodes
     public const string RequestOutOfScope = "FL1018";
     public const string FindingWithoutAnswer = "FL1019";
     public const string DocumentDownloadTimedOut = "FL1020";
+    public const string DocumentUnreachable = "FL1021";
+    public const string TargetUnreachable = "FL1022";
 }

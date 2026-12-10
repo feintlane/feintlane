@@ -35,7 +35,7 @@ What can go wrong, and how you learn about it:
 - A mistake in the options, such as a target that is not a URL or an identity without a credential, throws
   `FeintlaneException` before any request. Its `Error` has a code from [errors.md](errors.md).
 - A document that cannot be read or fetched gives a result with `Succeeded` false and the reason in `Errors`.
-- Cancelling the token stops sending requests at once and throws `ScanCanceledException`. Its `Result` holds the
+- Cancelling the token stops sending requests at once and throws `ScanCanceledException`. Its `PartialResult` holds the
   findings proved before the scan stopped, with `Complete` false. Write a report of it like any other result.
 
 `Result.Traffic` says how many requests were sent, and how many were not sent or not answered: over budget, in safe

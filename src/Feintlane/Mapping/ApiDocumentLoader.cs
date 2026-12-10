@@ -70,6 +70,11 @@ internal sealed class ApiDocumentLoader(HttpMessageInvoker http, TimeProvider? t
 
             return ApiMapResult.Failure(ErrorCatalog.DocumentDownloadTimedOut(source, DownloadTimeout));
         }
+        catch (HttpRequestException exception)
+        {
+            // The message is never kept: it can hold the URL with its query, or a proxy's password.
+            return ApiMapResult.Failure(ErrorCatalog.DocumentUnreachable(source, exception.HttpRequestError.ToString()));
+        }
     }
 
     private async Task<ApiMapResult> DownloadAsync(HttpRequestMessage request, Uri url, string source, CancellationToken cancellationToken)

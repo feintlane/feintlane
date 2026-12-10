@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Feintlane.Reports;
@@ -9,6 +10,7 @@ namespace Feintlane.Reports;
 /// </summary>
 public sealed class JsonReportWriter : IReportWriter
 {
+    // A report is a file people read, never embedded in a page: quotes and apostrophes stay as they are.
     /// <summary>The version of the report's format, written as <c>formatVersion</c>.</summary>
     public const int FormatVersion = 1;
 
@@ -18,7 +20,7 @@ public sealed class JsonReportWriter : IReportWriter
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(destination);
 
-        await using var json = new Utf8JsonWriter(destination, new JsonWriterOptions { Indented = true, NewLine = "\n" });
+        await using var json = new Utf8JsonWriter(destination, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         Write(json, result);
         await json.FlushAsync(cancellationToken).ConfigureAwait(false);
     }

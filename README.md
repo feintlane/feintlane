@@ -19,8 +19,29 @@ tries what attackers try: reading another user's data by changing an id, calling
 sending fields the API should not accept, leaving the token out, sending what the schema forbids. Each finding comes with
 the exact request that proves it, so you can run it again yourself.
 
-> **Status: pre-release.** The project, its checks and its release pipeline are in place; the scanner is being built.
-> Nothing here scans anything yet. See the [roadmap](#roadmap) for what is built and what comes next.
+> **Status: pre-release.** Feintlane scans for missing and forged tokens and for misconfiguration today; authorization
+> attacks, what it is for, come next. See the [roadmap](#roadmap).
+
+## Quick start
+
+```bash
+dotnet tool install --global Feintlane.Cli --prerelease
+
+# A test user's token, kept off the command line
+export FEINTLANE_AUTH="Bearer <token>"
+feintlane scan --spec http://localhost:5080/openapi/v1.json --target http://localhost:5080 --sarif feintlane.sarif
+```
+
+Each finding is printed with the `curl` command that proves it. The command exits with 1 when it finds a hole, so a CI
+job fails on it. Read on:
+
+- [The command](docs/cli.md): every option, exit codes, and a GitHub Actions example.
+- [Attacks](docs/attacks.md): what each attack proves and how to fix the hole.
+- [Findings](docs/findings.md) and [reports](docs/reports.md): what a report holds, and scanning from code.
+- [Errors](docs/errors.md): every error code with its cause and fix.
+
+To try it without an API of your own, run the deliberately vulnerable [sample API](samples/VulnApi/README.md): it prints
+the scan command with its tokens.
 
 ## Why
 
@@ -84,7 +105,7 @@ Feintlane is built in stages. Each stage ships something usable on its own and h
 
 ```mermaid
 flowchart LR
-    foundation["Foundation"]:::done --> engine["Core engine<br/>and first scans"]:::now
+    foundation["Foundation"]:::done --> engine["Core engine<br/>and first scans"]:::done
     engine --> authz["Authorization<br/>attacks"]:::planned
     authz --> coverage["Wider<br/>coverage"]:::planned
     coverage --> ci["In your tests<br/>and CI"]:::planned
@@ -101,7 +122,7 @@ Green is done, amber is being built, grey is planned.
 | Stage | What you get | Status |
 | --- | --- | --- |
 | **Foundation** | The project's rules and checks, CI on Linux, Windows and macOS, and a release pipeline that publishes to NuGet without stored keys. | Done |
-| **Core engine and first scans** | `feintlane scan --spec <document> --target <url>`: OpenAPI reading, test identities, the HTTP engine with its scope lock and request budget, findings with `curl` proof, and the first attacks: missing or forged tokens (API2) and misconfiguration such as open CORS, missing security headers, leaked stack traces and `TRACE` (API8). Measured against a deliberately vulnerable sample API in this repository. | In progress |
+| **Core engine and first scans** | `feintlane scan --spec <document> --target <url>`: OpenAPI reading, test identities, the HTTP engine with its scope lock and request budget, findings with `curl` proof, and the first attacks: missing or forged tokens (API2) and misconfiguration such as open CORS, missing security headers, leaked stack traces and `TRACE` (API8). Measured against a deliberately vulnerable sample API in this repository. | Done |
 | **Authorization attacks** | What Feintlane is for: several identities in one scan, ids harvested from real responses and replayed across users and roles, to find broken object-level (API1), function-level (API5) and property-level (API3) authorization. | Planned |
 | **Wider coverage** | Injection and schema-based fuzzing, unrestricted resource consumption (API4), server-side request forgery (API7), undocumented and forgotten endpoints (API9). Detection and false-positive rates published against public vulnerable APIs. | Planned |
 | **In your tests and CI** | `Feintlane.Testing` to scan from an xUnit test through `WebApplicationFactory`, with no port and no network; a GitHub Action; a comparison with the last scan that shows new and fixed findings. | Planned |

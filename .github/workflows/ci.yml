@@ -91,6 +91,26 @@ jobs:
           dotnet tool install --tool-path tool --add-source artifacts --prerelease Feintlane.Cli
           ./tool/feintlane --version
 
+      # The installed tool scans the sample API over real sockets, as a user would, and every proof in its report is run
+      # again with curl. Nothing is uploaded: a report describes how to break in, even into a sample.
+      - name: The tool finds every hole in the sample API, and nothing else
+        run: |
+          tokens="$RUNNER_TEMP/tokens.env"
+          dotnet run --project samples/VulnApi --configuration Release --no-build -- --TokenFile "$tokens" > "$RUNNER_TEMP/vulnapi.log" 2>&1 &
+          for attempt in $(seq 1 60); do [ -s "$tokens" ] && break; sleep 1; done
+          if [ ! -s "$tokens" ]; then cat "$RUNNER_TEMP/vulnapi.log"; echo "::error::The sample API did not start within 60 seconds."; exit 1; fi
+          while IFS='=' read -r name value; do export "$name=$value"; done < "$tokens"
+
+          # FEINTLANE_AUTH comes from the environment; the expired token is the identity 'expired'.
+          set +e
+          ./tool/feintlane scan --spec http://127.0.0.1:5080/openapi/v1.json --target http://127.0.0.1:5080 \
+            --identity "expired=$FEINTLANE_EXPIRED_TOKEN" --json "$RUNNER_TEMP/report.json" --sarif "$RUNNER_TEMP/report.sarif"
+          code=$?
+          set -e
+          if [ "$code" -ne 1 ]; then echo "::error::feintlane scan exited with $code; a scan that finds holes exits with 1."; exit 1; fi
+
+          python3 -I .github/scripts/check-sample-scan.py "$RUNNER_TEMP/report.json" samples/VulnApi/expected-findings.json
+
   sign-off:
     name: Signed off (DCO)
     if: github.event_name == 'pull_request'

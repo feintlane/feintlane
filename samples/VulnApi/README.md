@@ -13,7 +13,16 @@ dotnet run --project samples/VulnApi
 ```
 
 It answers on `http://127.0.0.1:5080` (set `Port` to change it) and serves its OpenAPI document at
-`/openapi/v1.json`.
+`/openapi/v1.json`. On start it prints a valid and an expired token for this run, and the `feintlane scan` command that
+uses them:
+
+```bash
+feintlane scan --spec http://127.0.0.1:5080/openapi/v1.json --target http://127.0.0.1:5080 \
+  --auth "Bearer <valid token>" --identity "expired=Bearer <expired token>"
+```
+
+The scan must report every finding in [expected-findings.json](expected-findings.json) and nothing else. Scripts can
+pass `--TokenFile <path>` to get the tokens as `FEINTLANE_AUTH=...` and `FEINTLANE_EXPIRED_TOKEN=...` lines.
 
 ## The holes
 

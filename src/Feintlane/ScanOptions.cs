@@ -8,6 +8,15 @@ namespace Feintlane;
 /// </summary>
 public sealed record ScanOptions
 {
+    /// <summary>The request budget when <see cref="RequestBudget"/> is left out.</summary>
+    public const int DefaultRequestBudget = Engine.HttpEngineOptions.DefaultRequestBudget;
+
+    /// <summary>The requests in flight at once when <see cref="MaxConcurrency"/> is left out.</summary>
+    public const int DefaultMaxConcurrency = Engine.HttpEngineOptions.DefaultMaxConcurrency;
+
+    /// <summary>The timeout of one request when <see cref="RequestTimeout"/> is left out.</summary>
+    public static readonly TimeSpan DefaultRequestTimeout = Engine.HttpEngineOptions.DefaultRequestTimeout;
+
     /// <summary>The API's OpenAPI document in JSON: a file path, or an <c>http</c> or <c>https</c> URL.</summary>
     public required string Document { get; init; }
 
@@ -41,13 +50,13 @@ public sealed record ScanOptions
     public SafetyMode Mode { get; init; } = SafetyMode.Safe;
 
     /// <summary>The most requests the scan sends; 1,000 by default. Raise it for a large API, lower it for a fragile one.</summary>
-    public int RequestBudget { get; init; } = Engine.HttpEngineOptions.DefaultRequestBudget;
+    public int RequestBudget { get; init; } = DefaultRequestBudget;
 
     /// <summary>The most requests in flight at once; 4 by default. Lower it for an API that limits connections.</summary>
-    public int MaxConcurrency { get; init; } = Engine.HttpEngineOptions.DefaultMaxConcurrency;
+    public int MaxConcurrency { get; init; } = DefaultMaxConcurrency;
 
     /// <summary>How long one request may take; 10 seconds by default. Raise it for a slow API.</summary>
-    public TimeSpan RequestTimeout { get; init; } = Engine.HttpEngineOptions.DefaultRequestTimeout;
+    public TimeSpan RequestTimeout { get; init; } = DefaultRequestTimeout;
 
     /// <summary>Where the scan logs what it sends, without credentials. Nothing is logged when left out.</summary>
     public ILogger? Logger { get; init; }

@@ -90,4 +90,13 @@ internal static class ErrorCatalog
         ErrorCodes.DocumentDownloadTimedOut,
         string.Create(CultureInfo.InvariantCulture,
             $"The OpenAPI document at '{url}' did not arrive within {timeout.TotalSeconds} seconds. Check that the API is running and serves its document at the URL given with --spec, or save the document to a file and give its path."));
+
+    public static FeintlaneError DocumentUnreachable(string url, string kind) => new(
+        ErrorCodes.DocumentUnreachable,
+        $"Feintlane could not reach the OpenAPI document at '{url}' ({kind}). Check that the API is running and that the URL given with --spec is right, or save the document to a file and give its path.");
+
+    public static FeintlaneError TargetUnreachable(string target, int sent, int timedOut, int failed) => new(
+        ErrorCodes.TargetUnreachable,
+        string.Create(CultureInfo.InvariantCulture,
+            $"No request to the target '{target}' got an answer: of {sent} sent, {timedOut} timed out and {failed} failed. Check that the API is running at the URL given with --target and that this machine can reach it; raise --timeout if it is slow."));
 }

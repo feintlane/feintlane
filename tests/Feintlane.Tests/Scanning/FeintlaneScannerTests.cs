@@ -72,7 +72,7 @@ public sealed class FeintlaneScannerTests : IDisposable
         var cancelled = await Assert.ThrowsAsync<ScanCanceledException>(
             () => SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api), counter, cancellation.Token));
 
-        var result = cancelled.Result;
+        var result = cancelled.PartialResult;
         var expected = ExpectedFindings.Markers().Where(marker => marker.IsHole).Select(marker => $"{marker.Attack} {marker.Endpoint}").ToHashSet();
         Assert.True(result.Succeeded);
         Assert.False(result.Complete);
@@ -89,5 +89,47 @@ public sealed class FeintlaneScannerTests : IDisposable
         Assert.True(result.Traffic.BudgetExhausted);
     }
 
+    [Fact]
+    public async Task A_target_that_answers_no_request_is_a_failed_scan_not_a_clean_one()
+    {
+        var document = Path.Combine(Path.GetTempPath(), $"feintlane-{Guid.NewGuid():N}.json");
+        using (var client = api.CreateClient())
+            await File.WriteAllTextAsync(document, await client.GetStringAsync(SampleApiTarget.Document));
+
+        try
+        {
+            var result = await FeintlaneScanner.ScanAsync(new ScanOptions { Document = document, Target = $"http://127.0.0.1:{ClosedPort()}", RequestBudget = 8 });
+
+            Assert.False(result.Succeeded);
+            Assert.Equal(ErrorCodes.TargetUnreachable, Assert.Single(result.Errors).Code);
+        }
+        finally
+        {
+            File.Delete(document);
+        }
+    }
+
+    [Fact]
+    public async Task A_document_url_that_cannot_be_reached_is_a_failed_scan()
+    {
+        var url = $"http://127.0.0.1:{ClosedPort()}/openapi.json";
+
+        var result = await FeintlaneScanner.ScanAsync(new ScanOptions { Document = url, Target = "http://127.0.0.1" });
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(ErrorCodes.DocumentUnreachable, error.Code);
+        Assert.Contains(url, error.Message, StringComparison.Ordinal);
+    }
+
     public void Dispose() => api.Dispose();
+
+    /// <summary>A port on this machine that nothing listens on: taken from the system, then let go.</summary>
+    private static int ClosedPort()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
 }
