@@ -1,0 +1,24 @@
+name: Idea or feature
+description: An attack Feintlane should try, or something it could do for you.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feintlane has one job: finding security holes in an HTTP API by attacking it, with proof. Ideas that help hide from or get around defences are not accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: The hole Feintlane misses, or where it gets in your way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you have in mind
+      description: How the attack would work, and how Feintlane could prove a finding without a false positive.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead

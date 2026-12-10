@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="shield"><path d="M152 92 H360 Q384 92 384 116 V232 C384 318 332 378 256 420 C180 378 128 318 128 232 V116 Q128 92 152 92 Z"/></clipPath>
+    <mask id="lane" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#fff"/>
+      <path d="M69.0 366.0 L385.1 3.3 L448.7 66.9 L86.0 383.0 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" rx="114" fill="#0E1420"/>
+  <g clip-path="url(#shield)">
+    <g mask="url(#lane)">
+      <rect width="512" height="512" fill="#D2DAE7"/>
+      <path d="M-100 -100 H552 L-100 552 Z" fill="#F5F7FB"/>
+    </g>
+    <path d="M105.1 345.5 L364.6 39.3 L412.7 87.4 L106.5 346.9 Z" fill="#FF5A36"/>
+  </g>
+</svg>

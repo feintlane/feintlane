@@ -1,0 +1,28 @@
+# Architecture
+
+What each part of Feintlane does, and the decisions behind it. A decision is added to the log in the same pull request
+that makes it, and never renumbered.
+
+## Packages
+
+| Package | Responsibility |
+| --- | --- |
+| `Feintlane` | The engine: the finding model (`Severity`, `ApiRisk`) today; OpenAPI reading, identities, the HTTP engine, attacks and reports as they are built. |
+| `Feintlane.Cli` | The `feintlane` command, a `dotnet tool`. Uses only the engine's public API. |
+
+Each package has one responsibility. A new concern, such as talking to an AI model, arrives as a package of its own
+that depends on the engine, never as an option inside it (D7).
+
+## Decision log
+
+| # | Decision | Reason | Status |
+| --- | --- | --- | --- |
+| D1 | Name: Feintlane | A feint is a fake attack that makes the opponent open their guard, which is what the tool does. When it was chosen, the domains, the GitHub name and the NuGet id were all free. | Accepted |
+| D2 | Apache-2.0, DCO, "The Feintlane Authors" | Permissive with a patent grant, so companies can use it; the DCO instead of a CLA keeps contributing simple. | Accepted |
+| D3 | Authorization attacks come first | Broken object- and function-level authorization cause most real API breaches, and existing open-source scanners are weakest there because they test one identity at a time. | Accepted |
+| D4 | No finding without deterministic proof; AI never decides | False positives are what make teams stop reading scanner reports. A model may plan, rank and explain; code confirms. | Accepted |
+| D5 | Scope lock, request budget and non-destructive mode by default | The tool sends attack traffic. A mistake must not reach another host, flood the target or delete data. | Accepted |
+| D6 | No evasion features, ever | Feintlane is for finding your own holes. Evasion only helps attack others, and would cost the project its legitimacy. | Accepted |
+| D7 | One responsibility per package; nothing that blocks traffic | Scanning, AI and runtime concerns change for different reasons and have different users. Blocking traffic is a firewall's job, a different product. | Accepted |
+| D8 | AI is optional and provider-agnostic | Users bring their own model or none at all; the engine works fully without one. | Accepted |
+| D9 | GitHub organization `feintlane` | Every package and tool of the project lives in one place, under the project's own name. | Accepted |

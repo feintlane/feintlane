@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Feintlane.Cli</RootNamespace>
+    <AssemblyName>Feintlane.Cli</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>feintlane</ToolCommandName>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <IsPackable>true</IsPackable>
+    <PackageId>Feintlane.Cli</PackageId>
+    <Description>The feintlane command: attacks your own HTTP API from its OpenAPI document, the way a real attacker would, and reports what it can prove. Pre-release: the commands are being built.</Description>
+    <PackageTags>security;api;openapi;swagger;dast;owasp;pentest;cli</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Feintlane\Feintlane.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="2.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\NOTICE" Pack="true" PackagePath="\" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="\" />
+    <InternalsVisibleTo Include="Feintlane.Tests" />
+  </ItemGroup>
+
+</Project>

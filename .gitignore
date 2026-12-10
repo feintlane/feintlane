@@ -1,0 +1,26 @@
+bin/
+obj/
+TestResults/
+artifacts/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.lscache
+.DS_Store
+
+.env
+appsettings.Development.json
+appsettings.*.local.json
+
+# Scan output: reports hold real hostnames, endpoints and response excerpts of the API that was scanned.
+feintlane-report*.*
+*.sarif
+
+# Private working notes, not published
+ROADMAP.md
+
+# Design notes, phase plans and analysis stay on the developer's machine.
+/private/
+/docs/design/

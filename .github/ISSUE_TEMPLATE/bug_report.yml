@@ -1,0 +1,36 @@
+name: Bug report
+description: Something Feintlane does that it should not, or does not do that it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A security problem in Feintlane itself does not belong here: see SECURITY.md.
+
+        **Never paste a real report, hostname or token.** A Feintlane report describes how to break into an API. Reduce the problem to a made-up endpoint first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what happened instead. A missed vulnerability and a false finding are both bugs.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest OpenAPI document and endpoint behaviour that show it, with made-up names.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Feintlane version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: dotnet
+    attributes:
+      label: .NET version and operating system
+      placeholder: ".NET 10, Linux container"
