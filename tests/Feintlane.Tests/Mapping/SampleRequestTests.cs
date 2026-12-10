@@ -19,6 +19,16 @@ public sealed class SampleRequestTests
     }
 
     [Fact]
+    public async Task A_malformed_sample_puts_the_given_value_in_every_parameter()
+    {
+        var map = await PublicDocuments.ReadAsync(PublicDocuments.OpenApi31);
+
+        var request = SampleRequestBuilder.For(map.Endpoints.Single(candidate => candidate.ToString() == "GET /board/{row}/{column}"), "x!");
+
+        Assert.Equal("/board/x%21/x%21", request.PathAndQuery);
+    }
+
+    [Fact]
     public async Task A_json_body_holds_every_property_the_client_may_send()
     {
         var request = await SampleAsync(PublicDocuments.Swagger2, "POST /pets");

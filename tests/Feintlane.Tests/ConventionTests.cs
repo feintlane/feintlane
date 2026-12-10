@@ -86,6 +86,26 @@ public sealed partial class ConventionTests
         Assert.Equal(codes.Order(), documented.Order());
     }
 
+    [Fact]
+    public void Every_attack_has_an_id_for_its_risk_two_marked_endpoints_and_a_documented_entry()
+    {
+        // CLAUDE.md, rule 2: FA + three digits, the first being the risk (0 outside the Top 10), and two tests per attack.
+        var attacks = Feintlane.Probes.ProbeCatalog.All.Select(probe => probe.Attack).ToList();
+        var markers = Samples.ExpectedFindings.Markers();
+        var reference = File.ReadAllText(RepositoryFiles.Path("docs", "attacks.md"));
+
+        Assert.Equal(attacks.Count, attacks.Select(attack => attack.Id).Distinct().Count());
+        Assert.All(attacks, attack =>
+        {
+            Assert.Matches("^FA[0-9]{3}$", attack.Id);
+            Assert.Equal((int)attack.Risk < 10 ? (int)attack.Risk : 0, attack.Id[2] - '0');
+            Assert.False(string.IsNullOrWhiteSpace(attack.Title));
+            Assert.Contains(markers, marker => marker.IsHole && marker.Attack == attack.Id);
+            Assert.Contains(markers, marker => !marker.IsHole && marker.Attack == attack.Id);
+            Assert.Contains($"| [{attack.Id}](#{attack.Id.ToLowerInvariant()}) |", reference, StringComparison.Ordinal);
+        });
+    }
+
     private static IEnumerable<(string File, string Text)> SourceFiles() =>
         Directory.GetFiles(RepositoryFiles.Path("src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{System.IO.Path.DirectorySeparatorChar}obj{System.IO.Path.DirectorySeparatorChar}", StringComparison.Ordinal))

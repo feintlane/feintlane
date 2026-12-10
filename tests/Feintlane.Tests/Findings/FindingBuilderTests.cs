@@ -60,8 +60,8 @@ public sealed class FindingBuilderTests
 
         Assert.False(finding.Proof.CurlIsComplete);
         Assert.DoesNotContain(secret, finding.Proof.Curl, StringComparison.Ordinal);
-        // Every long segment of the real token is masked, the header too: together they would rebuild it.
-        Assert.Contains($"Bearer {Secret.Mask}.e30.{Secret.Mask}", finding.Proof.Curl, StringComparison.Ordinal);
+        // The header segment is public; the claims and the signature are this user's.
+        Assert.Contains($"Bearer eyJhbGciOiJIUzI1NiJ9.e30.{Secret.Mask}", finding.Proof.Curl, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ that makes it, and never renumbered.
 
 | Package | Responsibility |
 | --- | --- |
-| `Feintlane` | The engine: the finding model (`Severity`, `ApiRisk`, `FeintlaneError`) and OpenAPI reading today; identities, the HTTP engine, attacks and reports as they are built. Depends on `Microsoft.OpenApi` (D11) and `Microsoft.Extensions.Logging.Abstractions` (D12). |
+| `Feintlane` | The engine: OpenAPI reading, identities, the HTTP engine with its scope lock and budget, findings and the first attacks today; reports as they are built. Depends on `Microsoft.OpenApi` (D11) and `Microsoft.Extensions.Logging.Abstractions` (D12). |
 | `Feintlane.Cli` | The `feintlane` command, a `dotnet tool`. Uses only the engine's public API. |
 
 Each package has one responsibility. A new concern, such as talking to an AI model, arrives as a package of its own

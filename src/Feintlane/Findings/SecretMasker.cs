@@ -5,8 +5,8 @@ namespace Feintlane.Findings;
 
 /// <summary>
 /// Finds the scan's credentials in any text and keeps them out of it. A whole credential becomes a reference to the
-/// environment variable a proof reads it from, so the proof still works; a piece of one, such as the signature of a
-/// token an attack forged from it, becomes <see cref="Secret.Mask"/>.
+/// environment variable a proof reads it from, so the proof still works; a piece of one, such as the claims or the
+/// signature of a token, becomes <see cref="Secret.Mask"/>.
 /// </summary>
 internal sealed class SecretMasker
 {
@@ -30,9 +30,11 @@ internal sealed class SecretMasker
             variables[name] = new ProofVariable(name, Describe(identity.Name, credential));
             secrets.Add((secret, new(name, IsVariable: true)));
 
-            foreach (var segment in secret.Split('.'))
+            // A token's first segment is its header, such as {"alg":"HS256"}: public, and the same in every token. The
+            // segments after it are what make the token this user's.
+            foreach (var segment in secret.Split('.').Skip(1))
             {
-                if (segment.Length >= MinimumSegmentLength && segment != secret)
+                if (segment.Length >= MinimumSegmentLength)
                     secrets.Add((segment, new(Secret.Mask, IsVariable: false)));
             }
         }

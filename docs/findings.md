@@ -8,7 +8,7 @@ answer that only a vulnerable endpoint gives. Feintlane reports nothing it could
 | Field | Example | Meaning |
 | --- | --- | --- |
 | `AttackId` | `FA201` | The attack that found it: `FA` and three digits, the first being the OWASP category (`FA2xx` is API2). An id never changes meaning. |
-| `Title` | The endpoint answers without credentials. | What is wrong. |
+| `Title` | The endpoint answers a request without credentials. | What is wrong. |
 | `Risk` | `BrokenAuthentication` | The [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) category. |
 | `Severity` | `High` | From `Info` to `Critical`: how much harm the hole lets an attacker do. |
 | `Endpoint` | `GET /invoices` | The method and path as your OpenAPI document writes them. |
@@ -34,9 +34,11 @@ curl -i 'http://localhost:5080/orders/42' -A 'Feintlane/0.1.0 (+https://github.c
 | `query:<name>=<value>` | the value, URL-encoded |
 | `cookie:<name>=<value>` | the cookie's value |
 
-Some attacks send a request built from one of your credentials, such as a token with its claims changed. The parts of
-your credential in it are shown as `****`, and `Proof.CurlIsComplete` is `false`: the command shows the request, but
-you have to put those parts back to send it.
+Some attacks send a request built from one of your credentials, such as a token with its claims changed. The header of
+a JSON Web Token is the same for every user and is shown; any other part of your credential in the request is shown as
+`****`, and `Proof.CurlIsComplete` is then `false`: the command shows the request, but you have to put those parts back
+to send it. The tokens Feintlane forges (see [attacks.md](attacks.md)) keep only the header of yours, so their proofs
+run as they are.
 
 ## What a finding never shows
 

@@ -13,6 +13,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - The engine sends requests only to the target named, building and checking every URL on it; a target that is not this machine or a private network must be confirmed. It keeps a request budget (default 1,000), a limit on requests at once (default 4) and a timeout (default 10 seconds), sends only methods that change nothing unless told otherwise, never follows a redirect, names itself in its `User-Agent`, and reads at most 1 MiB of a response. Identities carry a bearer or basic token, or a key in a header, query parameter or cookie; no credential reaches a log, a trace or an error message. Not yet reachable from the command line.
 - `Feintlane` now depends on `Microsoft.Extensions.Logging.Abstractions` 10.x (MIT).
 - `Finding`, `FindingProof` and `ProofVariable`: a proved hole with its attack id, OWASP category, severity, endpoint, identity and evidence, and a `curl` command that sends the proving request again, reading credentials from environment variables. Credentials, and cookie values the API sets, never appear in a finding. See [docs/findings.md](docs/findings.md).
+- The first attacks, run on every endpoint against an API's sample requests: an endpoint that answers without the credentials its document asks for (`FA201`), a forged token signature (`FA202`), an expired token (`FA203`) and an unsigned `alg: none` token (`FA204`); CORS that lets any origin read with credentials (`FA801`), a missing `X-Content-Type-Options: nosniff` (`FA802`), a stack trace in a response (`FA803`) and `TRACE` echoing the request (`FA804`). See [docs/attacks.md](docs/attacks.md). Not yet reachable from the command line.
+
+### Changed
+
+- The header of a JSON Web Token is no longer masked in a proof: it is the same for every user. The claims and the signature still are.
 
 ## [0.0.1-preview.1] - 2026-12-10
 

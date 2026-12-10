@@ -1,0 +1,44 @@
+using System.Collections.Concurrent;
+using Feintlane.Engine;
+using Feintlane.Findings;
+using Feintlane.Mapping;
+
+namespace Feintlane.Probes;
+
+/// <summary>
+/// What every probe of one scan shares: the map, the identities, the engine that sends their requests, and the sample
+/// request of each endpoint as each identity, sent once however many probes look at it.
+/// </summary>
+internal sealed class ProbeContext(ApiMap map, IReadOnlyList<Identity> identities, ScanHttpEngine engine, TimeProvider time)
+{
+    private readonly ConcurrentDictionary<(ApiEndpoint, string), Lazy<Task<HttpExchange>>> baselines = new();
+    private readonly FindingBuilder findings = new(new SecretMasker(identities));
+
+    public ApiMap Map { get; } = map;
+
+    /// <summary>The anonymous identity first, then the ones the user gave.</summary>
+    public IReadOnlyList<Identity> Identities { get; } = identities;
+
+    public TimeProvider Time { get; } = time;
+
+    /// <summary>The endpoint's sample request sent as <paramref name="identity"/>; sent once per scan, then shared.</summary>
+    public Task<HttpExchange> BaselineAsync(ApiEndpoint endpoint, Identity identity, CancellationToken cancellationToken) =>
+        baselines.GetOrAdd(
+            (endpoint, identity.Name),
+            _ => new Lazy<Task<HttpExchange>>(() => engine.SendAsync(SampleRequestBuilder.For(endpoint), identity, cancellationToken))).Value;
+
+    /// <summary>
+    /// The identity to send a request as when the attack does not care who sends it: anonymous, unless the endpoint wants
+    /// credentials and the user gave some, so the request gets past the login to the code behind it.
+    /// </summary>
+    public Identity Caller(ApiEndpoint endpoint) =>
+        endpoint.RequiresCredentials
+            ? Identities.FirstOrDefault(identity => identity.Credential is not null) ?? Identity.Anonymous
+            : Identity.Anonymous;
+
+    public Task<HttpExchange> SendAsync(ApiRequest request, Identity identity, CancellationToken cancellationToken) =>
+        engine.SendAsync(request, identity, cancellationToken);
+
+    public Finding Report(AttackDescriptor attack, ApiEndpoint endpoint, HttpExchange exchange, Identity identity, string evidence) =>
+        findings.Create(attack, endpoint, exchange, identity, evidence);
+}
