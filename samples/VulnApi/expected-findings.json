@@ -1,0 +1,87 @@
+{
+  "description": "Generated from the FEINT-EXPECT and FEINT-SAFE markers in this folder by ExpectedFindingsTests. Do not edit by hand. A scan of this API must report every finding listed here and nothing else; the safe twins are the endpoints each attack must leave alone.",
+  "findings": [
+    {
+      "attack": "FA201",
+      "method": "GET",
+      "path": "/invoices"
+    },
+    {
+      "attack": "FA202",
+      "method": "GET",
+      "path": "/profile"
+    },
+    {
+      "attack": "FA203",
+      "method": "GET",
+      "path": "/addresses"
+    },
+    {
+      "attack": "FA204",
+      "method": "GET",
+      "path": "/payment-methods"
+    },
+    {
+      "attack": "FA801",
+      "method": "GET",
+      "path": "/partners/catalog"
+    },
+    {
+      "attack": "FA802",
+      "method": "GET",
+      "path": "/exports/prices"
+    },
+    {
+      "attack": "FA803",
+      "method": "GET",
+      "path": "/reports/{id}"
+    },
+    {
+      "attack": "FA804",
+      "method": "TRACE",
+      "path": "/diagnostics/echo"
+    }
+  ],
+  "safeTwins": [
+    {
+      "attack": "FA201",
+      "method": "GET",
+      "path": "/orders"
+    },
+    {
+      "attack": "FA202",
+      "method": "GET",
+      "path": "/orders"
+    },
+    {
+      "attack": "FA203",
+      "method": "GET",
+      "path": "/orders"
+    },
+    {
+      "attack": "FA204",
+      "method": "GET",
+      "path": "/orders"
+    },
+    {
+      "attack": "FA801",
+      "method": "GET",
+      "path": "/catalog"
+    },
+    {
+      "attack": "FA802",
+      "method": "GET",
+      "path": "/prices"
+    },
+    {
+      "attack": "FA803",
+      "method": "GET",
+      "path": "/receipts/{id}"
+    },
+    {
+      "attack": "FA804",
+      "method": "TRACE",
+      "path": "/diagnostics/ping"
+    }
+  ]
+}

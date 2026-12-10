@@ -3,6 +3,9 @@
     <Project Path="src/Feintlane/Feintlane.csproj" />
     <Project Path="src/Feintlane.Cli/Feintlane.Cli.csproj" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/VulnApi/VulnApi.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Feintlane.Tests/Feintlane.Tests.csproj" />
   </Folder>
