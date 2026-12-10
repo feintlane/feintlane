@@ -11,4 +11,14 @@ internal static class ErrorCodes
     public const string DocumentHasNoOperations = "FL1006";
     public const string DocumentDownloadFailed = "FL1007";
     public const string DocumentRedirected = "FL1008";
+    public const string IdentityMalformed = "FL1009";
+    public const string IdentityNameInvalid = "FL1010";
+    public const string IdentityNameRepeated = "FL1011";
+    public const string TargetInvalid = "FL1012";
+    public const string TargetNotConfirmed = "FL1013";
+    public const string RequestBudgetOutOfRange = "FL1014";
+    public const string ConcurrencyOutOfRange = "FL1015";
+    public const string RequestTimeoutOutOfRange = "FL1016";
+    public const string HandlerFollowsRedirects = "FL1017";
+    public const string RequestOutOfScope = "FL1018";
 }

@@ -18,3 +18,23 @@ body; a URL appears without its query string, where keys and tokens travel.
 | `FL1006` | The document describes no operations | The document has no paths, or its paths have no operations, so there is nothing to scan. | Check that `--spec` points at the API's full document and not at an empty or partial one. |
 | `FL1007` | The document could not be downloaded | The server answered the request for the document with an error status, such as 404 or 401. | Check the URL, and that the API is running and serves its document there. |
 | `FL1008` | The document URL redirects | The server answered with a redirect. Feintlane never follows a redirect, so that it never sends a request to a host you did not name. | Give the URL the redirect points to. |
+
+## Identities and the target
+
+| Code | Error | Cause | Fix |
+| --- | --- | --- | --- |
+| `FL1009` | A credential could not be read | The credential given with `--auth` or `--identity` is empty, or not in one of the forms Feintlane reads. The message names the identity, never the credential. | Give it as `Bearer <token>`, `Basic <credentials>`, a bare token (sent as a bearer token), `header:<Name>=<value>`, `query:<name>=<value>` or `cookie:<name>=<value>`. |
+| `FL1010` | An identity has no usable name | An `--identity` value has no `<name>=` in front of its credential, or the name is not 1 to 32 letters, digits, `-` or `_`, or it is `anonymous`, which Feintlane always uses itself. | Give each identity as `<name>=<credential>`, such as `alice=Bearer <token>`. |
+| `FL1011` | An identity name is given twice | Two identities have the same name, ignoring case. `--auth` uses the name `default`. | Give each identity a name of its own. |
+| `FL1012` | The target is not a plain http URL | `--target` is not an absolute `http` or `https` URL, or it has a user name, password, query or fragment. The message does not repeat it, as it may hold a password. | Give the API's base URL, such as `http://localhost:5080` or `https://staging.example.com/api`. |
+| `FL1013` | The target needs your confirmation | The target is not this machine (`localhost`, a loopback address) or a private network address. Host names are not resolved, so a name that points at a private address still counts as public. | Scan only systems you own or are allowed in writing to test, and confirm that with `--i-own-this-target`. |
+
+## Sending requests
+
+| Code | Error | Cause | Fix |
+| --- | --- | --- | --- |
+| `FL1014` | The request budget is out of range | The most requests a scan may send must be 1 to 100,000. The default, 1,000, is one a small production API survives. | Leave `--budget` out, or give a number in the range. |
+| `FL1015` | The number of requests at once is out of range | It must be 1 to 32. The default is 4. | Leave `--concurrency` out, or give a number in the range. |
+| `FL1016` | The request timeout is out of range | It must be 1 second to 2 minutes. The default is 10 seconds. | Leave `--timeout` out, or give a value in the range. |
+| `FL1017` | The HTTP handler follows redirects | A handler given to the engine, such as an `HttpClientHandler` or `SocketsHttpHandler` with its default settings, followed a redirect. Feintlane must see every redirect, or a scan could reach a host you did not name. | Set `AllowAutoRedirect = false` on the handler. |
+| `FL1018` | A request would leave the target | An attack built a request that does not start at the target, and Feintlane refused to send it. This is a bug in Feintlane. | Report it at https://github.com/feintlane/feintlane/issues with the attack id; leave out tokens and responses. |

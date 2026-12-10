@@ -5,13 +5,13 @@ using System.Text.RegularExpressions;
 
 namespace Feintlane.Mapping;
 
-/// <summary>Builds the <see cref="SampleRequest"/> of an endpoint from its parameters and body.</summary>
+/// <summary>Builds the <see cref="ApiRequest"/> of an endpoint from its parameters and body.</summary>
 internal static partial class SampleRequestBuilder
 {
     // A path variable the document forgot to describe still needs a value; ids are the usual case.
     private const string UndescribedPathValue = "1";
 
-    public static SampleRequest For(ApiEndpoint endpoint)
+    public static ApiRequest For(ApiEndpoint endpoint)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
 
@@ -48,7 +48,7 @@ internal static partial class SampleRequestBuilder
             headers.Add(new("Cookie", string.Join("; ", cookies)));
 
         path = PathVariable().Replace(path, UndescribedPathValue);
-        return new SampleRequest(endpoint.Method, path + query, headers, Body(endpoint.Body), endpoint.Body?.MediaType);
+        return new ApiRequest(endpoint.Method, path + query, headers, Body(endpoint.Body), endpoint.Body?.MediaType);
     }
 
     private static string? Body(ApiRequestBody? body)
