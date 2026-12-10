@@ -9,6 +9,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `FeintlaneError`: the code and message every failed result carries. The codes are listed, with their cause and fix, in [docs/errors.md](docs/errors.md).
 - The engine reads OpenAPI documents (Swagger 2.0, OpenAPI 3.0 and 3.1, in JSON) from a file or a URL, without following redirects or loading external references, and up to 16 MiB. It is not yet reachable from the command line.
 - `Feintlane` now depends on `Microsoft.OpenApi` 2.x (MIT).
+- `FeintlaneException`: thrown for a configuration mistake before the first request, carrying a `FeintlaneError`.
+- The engine sends requests only to the target named, building and checking every URL on it; a target that is not this machine or a private network must be confirmed. It keeps a request budget (default 1,000), a limit on requests at once (default 4) and a timeout (default 10 seconds), sends only methods that change nothing unless told otherwise, never follows a redirect, names itself in its `User-Agent`, and reads at most 1 MiB of a response. Identities carry a bearer or basic token, or a key in a header, query parameter or cookie; no credential reaches a log, a trace or an error message. Not yet reachable from the command line.
+- `Feintlane` now depends on `Microsoft.Extensions.Logging.Abstractions` 10.x (MIT).
 
 ## [0.0.1-preview.1] - 2026-12-10
 

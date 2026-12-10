@@ -135,7 +135,7 @@ public sealed class SampleRequestTests
         Assert.Equal("sample", JsonNode.Parse(body)!["name"]!.GetValue<string>());
     }
 
-    private static async Task<SampleRequest> SampleAsync(string document, string endpoint)
+    private static async Task<ApiRequest> SampleAsync(string document, string endpoint)
     {
         var map = await PublicDocuments.ReadAsync(document);
         return SampleRequestBuilder.For(map.Endpoints.Single(candidate => candidate.ToString() == endpoint));

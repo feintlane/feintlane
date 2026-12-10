@@ -41,4 +41,44 @@ internal static class ErrorCatalog
     public static FeintlaneError DocumentRedirected(string url, string location) => new(
         ErrorCodes.DocumentRedirected,
         $"The OpenAPI document at '{url}' answered with a redirect to '{location}'. Feintlane does not follow redirects, so that it never reaches a host you did not name; give the final URL with --spec.");
+
+    public static FeintlaneError IdentityMalformed(string identity) => new(
+        ErrorCodes.IdentityMalformed,
+        $"The credential of {identity} could not be read. Give it as 'Bearer <token>', 'Basic <credentials>', a bare token, 'header:<Name>=<value>', 'query:<name>=<value>' or 'cookie:<name>=<value>'.");
+
+    public static FeintlaneError IdentityNameInvalid(string identity) => new(
+        ErrorCodes.IdentityNameInvalid,
+        $"{identity} has no usable name. Give each identity as <name>=<credential> with --identity, where the name is 1 to 32 letters, digits, '-' or '_', and is not 'anonymous' (Feintlane always scans as anonymous too).");
+
+    public static FeintlaneError IdentityNameRepeated(string name) => new(
+        ErrorCodes.IdentityNameRepeated,
+        $"The identity name '{name}' is given more than once. Give each identity a name of its own; --auth uses the name 'default'.");
+
+    public static FeintlaneError TargetInvalid() => new(
+        ErrorCodes.TargetInvalid,
+        "The target given with --target is not an absolute http or https URL without user name, password, query or fragment. Give the API's base URL, such as http://localhost:5080.");
+
+    public static FeintlaneError TargetNotConfirmed(string host) => new(
+        ErrorCodes.TargetNotConfirmed,
+        $"The target '{host}' is not on this machine or a private network. Feintlane sends attack traffic: scan only systems you own or are allowed in writing to test, and confirm that with --i-own-this-target.");
+
+    public static FeintlaneError RequestBudgetOutOfRange(int value, int minimum, int maximum) => new(
+        ErrorCodes.RequestBudgetOutOfRange,
+        string.Create(CultureInfo.InvariantCulture, $"The request budget {value} is outside {minimum} to {maximum}. Leave --budget out for the default, or give a number in that range."));
+
+    public static FeintlaneError ConcurrencyOutOfRange(int value, int minimum, int maximum) => new(
+        ErrorCodes.ConcurrencyOutOfRange,
+        string.Create(CultureInfo.InvariantCulture, $"The number of requests at once, {value}, is outside {minimum} to {maximum}. Leave --concurrency out for the default, or give a number in that range."));
+
+    public static FeintlaneError RequestTimeoutOutOfRange(TimeSpan value, TimeSpan minimum, TimeSpan maximum) => new(
+        ErrorCodes.RequestTimeoutOutOfRange,
+        string.Create(CultureInfo.InvariantCulture, $"The request timeout of {value.TotalSeconds} seconds is outside {minimum.TotalSeconds} to {maximum.TotalSeconds} seconds. Leave --timeout out for the default, or give a value in that range."));
+
+    public static FeintlaneError HandlerFollowsRedirects() => new(
+        ErrorCodes.HandlerFollowsRedirects,
+        "The HTTP handler given to Feintlane followed a redirect. Feintlane must see every redirect, so that it never sends a request to a host you did not name: set AllowAutoRedirect to false on the handler.");
+
+    public static FeintlaneError RequestOutOfScope() => new(
+        ErrorCodes.RequestOutOfScope,
+        "An attack built a request that would leave the target, and Feintlane refused to send it. This is a bug in Feintlane: please report it at https://github.com/feintlane/feintlane/issues with the attack id, without tokens or responses.");
 }

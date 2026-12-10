@@ -15,6 +15,9 @@ updates:
       # the API it scans (D11 in ARCHITECTURE.md). Move it when ASP.NET Core moves.
       - dependency-name: "Microsoft.OpenApi"
         update-types: ["version-update:semver-major"]
+      # The engine's Microsoft.Extensions packages stay on the major version of the .NET it targets (D12).
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
