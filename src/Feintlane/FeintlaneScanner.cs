@@ -11,7 +11,7 @@ public static class FeintlaneScanner
     /// <summary>
     /// Scans the API <paramref name="options"/> name. A configuration mistake, such as a target that is not a URL or an
     /// identity without a credential, throws <see cref="FeintlaneException"/> before any request; a document that cannot
-    /// be read is a failed result.
+    /// be read or a target that answers no request is a failed result.
     /// </summary>
     /// <exception cref="FeintlaneException">The options are not usable.</exception>
     /// <exception cref="ScanCanceledException">The scan was cancelled while attacking; it holds the findings proved before.</exception>
@@ -57,8 +57,15 @@ public static class FeintlaneScanner
         var context = new ProbeContext(map, identities, engine, time);
         var run = await new ProbeRunner(ProbeCatalog.All).RunAsync(context, cancellationToken).ConfigureAwait(false);
 
+        var traffic = engine.Traffic;
+        var targetName = Redaction.Url(target.Origin).TrimEnd('/') + target.PathPrefix;
+
+        // Without a single answer nothing was attacked: a clean report then would only say the API was down.
+        if (!run.Cancelled && traffic.Sent > 0 && traffic.TimedOut + traffic.Failed == traffic.Sent)
+            return ScanResult.Failure([ErrorCatalog.TargetUnreachable(targetName, traffic.Sent, traffic.TimedOut, traffic.Failed)]);
+
         var result = ScanResult.Success(
-            document, Redaction.Url(target.Origin).TrimEnd('/') + target.PathPrefix, map, run.Findings, engine.Traffic, startedAt, time.GetElapsedTime(started), complete: !run.Cancelled);
+            document, targetName, map, run.Findings, traffic, startedAt, time.GetElapsedTime(started), complete: !run.Cancelled);
 
         return run.Cancelled ? throw new ScanCanceledException(result, cancellationToken) : result;
     }

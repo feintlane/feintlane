@@ -18,6 +18,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `FeintlaneScanner.ScanAsync` runs a whole scan from `ScanOptions` and returns a `ScanResult` with the findings and the traffic it took (`ScanTraffic`). Cancelling it throws `ScanCanceledException`, which holds the findings proved before. `SafetyMode` is now public. See [docs/reports.md](docs/reports.md).
 - Reports: `TextReportWriter`, `JsonReportWriter` and `SarifReportWriter` (SARIF 2.1.0, for GitHub code scanning), behind `IReportWriter`. See [docs/reports.md](docs/reports.md).
 - An OpenAPI document given by URL must arrive within 60 seconds (`FL1020`).
+- `feintlane scan`: scans an API from the command line and prints the report, with `--json` and `--sarif` to write it to files and `--fail-on` to choose which findings fail the command. Exit codes: 0 clean, 1 findings, 2 could not scan, 130 cancelled. `--auth` is read from `FEINTLANE_AUTH` when left out. See [docs/cli.md](docs/cli.md).
+- A scan whose target answers no request is a failed result (`FL1022`), and so is a document URL that cannot be reached (`FL1021`): neither can pass for a clean scan.
+- The sample API prints a valid and an expired token for each run, with the scan command that uses them.
 
 ### Changed
 

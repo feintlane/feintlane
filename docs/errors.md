@@ -19,6 +19,7 @@ body; a URL appears without its query string, where keys and tokens travel.
 | `FL1007` | The document could not be downloaded | The server answered the request for the document with an error status, such as 404 or 401. | Check the URL, and that the API is running and serves its document there. |
 | `FL1008` | The document URL redirects | The server answered with a redirect. Feintlane never follows a redirect, so that it never sends a request to a host you did not name. | Give the URL the redirect points to. |
 | `FL1020` | The document did not arrive in time | The server at the `--spec` URL took more than 60 seconds to send the document: the API is not running, is still starting, or is too slow to serve it. | Check that the API is running and serves its document at that URL, or save the document to a file and give its path with `--spec`. |
+| `FL1021` | The document's server could not be reached | The connection to the `--spec` URL failed: the API is not running, the host or port is wrong, or the name does not resolve. The kind of failure is named; nothing else from the network error is shown. | Check that the API is running and the URL is right, or save the document to a file and give its path with `--spec`. |
 
 ## Identities and the target
 
@@ -39,9 +40,17 @@ body; a URL appears without its query string, where keys and tokens travel.
 | `FL1016` | The request timeout is out of range | It must be 1 second to 2 minutes. The default is 10 seconds. | Leave `--timeout` out, or give a value in the range. |
 | `FL1017` | The HTTP handler follows redirects | A handler given to the engine, such as an `HttpClientHandler` or `SocketsHttpHandler` with its default settings, followed a redirect. Feintlane must see every redirect, or a scan could reach a host you did not name. | Set `AllowAutoRedirect = false` on the handler. |
 | `FL1018` | A request would leave the target | An attack built a request that does not start at the target, and Feintlane refused to send it. This is a bug in Feintlane. | Report it at https://github.com/feintlane/feintlane/issues with the attack id; leave out tokens and responses. |
+| `FL1022` | The target answered nothing | Every request of the scan timed out or failed, so nothing was attacked and a clean report would be wrong. | Check that the API is running at `--target` and that this machine can reach it. If it is slow, raise `--timeout`. |
 
 ## Findings
 
 | Code | Error | Cause | Fix |
 | --- | --- | --- | --- |
 | `FL1019` | A finding without an answer | An attack reported a finding for a request the API never answered (it timed out, failed, or was not sent), and Feintlane refused it: a finding needs a response that proves it. This is a bug in Feintlane. | Report it at https://github.com/feintlane/feintlane/issues with the attack id; leave out tokens and responses. |
+
+## The command
+
+| Code | Error | Cause | Fix |
+| --- | --- | --- | --- |
+| `FL6001` | A report could not be written | The file given with `--json` or `--sarif` could not be created: its folder does not exist, or you may not write there. The scan's text report was still printed. | Give a path in a folder that exists and that you may write to. |
+| `FL6002` | Two reports in one file | `--json` and `--sarif` name the same file, so one report would overwrite the other. Nothing was scanned. | Give each report a file of its own. |

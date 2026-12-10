@@ -87,6 +87,22 @@ public sealed partial class ConventionTests
     }
 
     [Fact]
+    public void Every_command_error_code_is_unique_in_range_and_documented()
+    {
+        // CLAUDE.md, rule 4: FL6xxx for the command, each with a row in docs/errors.md.
+        var codes = typeof(Feintlane.Cli.CliErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .ToList();
+        var reference = File.ReadAllText(RepositoryFiles.Path("docs", "errors.md"));
+        var documented = DocumentedCommandCode().Matches(reference).Select(match => match.Groups[1].Value).ToList();
+
+        Assert.NotEmpty(codes);
+        Assert.Equal(codes.Count, codes.Distinct().Count());
+        Assert.All(codes, code => Assert.Matches("^FL6[0-9]{3}$", code));
+        Assert.Equal(codes.Order(), documented.Order());
+    }
+
+    [Fact]
     public void Every_attack_has_an_id_for_its_risk_two_marked_endpoints_and_a_documented_entry()
     {
         // CLAUDE.md, rule 2: FA + three digits, the first being the risk (0 outside the Top 10), and two tests per attack.
@@ -116,6 +132,9 @@ public sealed partial class ConventionTests
 
     [GeneratedRegex(@"^\| `(FL1[0-9]{3})` \|", RegexOptions.Multiline)]
     private static partial Regex DocumentedEngineCode();
+
+    [GeneratedRegex(@"^\| `(FL6[0-9]{3})` \|", RegexOptions.Multiline)]
+    private static partial Regex DocumentedCommandCode();
 
     [GeneratedRegex(@"\.Result\b|\.Wait\(\)|\.GetAwaiter\(\)\.GetResult\(\)")]
     private static partial Regex BlockingWait();

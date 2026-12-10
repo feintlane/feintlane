@@ -120,7 +120,7 @@ public sealed class ReportTests : IDisposable
 
         var cancelled = await Assert.ThrowsAsync<ScanCanceledException>(() => SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api), handler, cancellation.Token));
 
-        Assert.Contains("The scan was cancelled", await WriteAsync(new TextReportWriter(), cancelled.Result));
+        Assert.Contains("The scan was cancelled", await WriteAsync(new TextReportWriter(), cancelled.PartialResult));
     }
 
     public void Dispose() => api.Dispose();

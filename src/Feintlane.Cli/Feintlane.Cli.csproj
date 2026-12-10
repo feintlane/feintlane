@@ -9,7 +9,7 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <IsPackable>true</IsPackable>
     <PackageId>Feintlane.Cli</PackageId>
-    <Description>The feintlane command: attacks your own HTTP API from its OpenAPI document, the way a real attacker would, and reports what it can prove. Pre-release: the commands are being built.</Description>
+    <Description>The feintlane command: attacks your own HTTP API from its OpenAPI document, the way a real attacker would, and reports what it can prove. Pre-release: finds missing and forged tokens and misconfiguration, with text, JSON and SARIF reports.</Description>
     <PackageTags>security;api;openapi;swagger;dast;owasp;pentest;cli</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
