@@ -25,7 +25,7 @@ The build treats warnings as errors, including a missing XML comment on a public
 
 - Keep a pull request to one change, and say in the description what it does and why.
 - Add or update tests for behaviour you change. A new attack needs a vulnerable endpoint that it finds and a safe one
-  that it does not flag.
+  that it does not flag, both in [samples/VulnApi](samples/VulnApi/README.md) and marked there.
 - Match the surrounding code: file-scoped namespaces, one type per file, names that say what a thing is.
 - Never put a real hostname, token or report in code, tests or an issue.
 - Sign off every commit (see below).

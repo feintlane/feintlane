@@ -1,0 +1,28 @@
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using VulnApi;
+
+namespace Feintlane.Tests.Samples;
+
+/// <summary>The sample API running in-process, with the tokens a test needs. Tokens are made here, never stored.</summary>
+public sealed class VulnApiHost : IDisposable
+{
+    private readonly WebApplicationFactory<BearerTokens> factory = new();
+
+    public HttpClient CreateClient() => factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    /// <summary>A token the API signed itself, good for <paramref name="lifetime"/> from now (negative: already expired).</summary>
+    public string Token(string subject, TimeSpan lifetime) =>
+        factory.Services.GetRequiredService<BearerTokens>().Issue(subject, lifetime);
+
+    /// <summary>Every method and route the app answers, such as <c>GET /reports/{id}</c>.</summary>
+    public IReadOnlySet<string> Endpoints() =>
+        factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
+                .Select(method => $"{method} {endpoint.RoutePattern.RawText}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+    public void Dispose() => factory.Dispose();
+}

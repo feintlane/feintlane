@@ -1,0 +1,49 @@
+# VulnApi
+
+A small HTTP API with security holes put in on purpose. Feintlane's attacks are tested against it: each attack must find
+the hole it is written for and leave the safe twin next to it alone.
+
+> **Never deploy this.** It is broken by design. It listens on `127.0.0.1` only, whatever `--urls` says, and its token
+> signing key is new on every start.
+
+## Run it
+
+```bash
+dotnet run --project samples/VulnApi
+```
+
+It answers on `http://127.0.0.1:5080` (set `Port` to change it) and serves its OpenAPI document at
+`/openapi/v1.json`.
+
+## The holes
+
+Every hole is marked in the code on the line above the endpoint, and so is its safe twin:
+
+```csharp
+// FEINT-EXPECT: FA801 GET /partners/catalog
+app.MapGet("/partners/catalog", Catalog).RequireCors(CorsPolicies.AnyOrigin);
+
+// FEINT-SAFE: FA801 GET /catalog
+app.MapGet("/catalog", Catalog).RequireCors(CorsPolicies.AllowList);
+```
+
+A marker is the attack id, the HTTP method the attack sends and the route as the OpenAPI document writes it. The full
+list is [expected-findings.json](expected-findings.json): a scan of VulnApi must report every finding in it and nothing
+else.
+
+| Area | Code | Holes |
+| --- | --- | --- |
+| Authentication (API2) | [AuthenticationEndpoints.cs](AuthenticationEndpoints.cs) | A documented token that is never checked; a signature that is never verified; an expiry that is never read; `alg: none` accepted |
+| Misconfiguration (API8) | [MisconfigurationEndpoints.cs](MisconfigurationEndpoints.cs) | Any origin allowed with credentials; no security headers; a stack trace in an error response; `TRACE` echoing the request |
+
+Each hole is one mistake and nothing else, so one attack finds it. An endpoint that checks no token at all is one
+finding, not one for every kind of bad token.
+
+## Adding a hole
+
+1. Add the endpoint with its one mistake, and a safe twin that does the same work correctly. Mark both.
+2. Run the tests with `FEINTLANE_WRITE_EXPECTED=1` to write `expected-findings.json`, and commit it.
+3. Add a test to `tests/Feintlane.Tests/Samples/VulnApiTests.cs` that shows, with a request written by hand, that the
+   hole is a hole and the twin is safe.
+
+The tests also check that every marker names a route the app answers and that every hole has a safe twin.
