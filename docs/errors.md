@@ -38,3 +38,9 @@ body; a URL appears without its query string, where keys and tokens travel.
 | `FL1016` | The request timeout is out of range | It must be 1 second to 2 minutes. The default is 10 seconds. | Leave `--timeout` out, or give a value in the range. |
 | `FL1017` | The HTTP handler follows redirects | A handler given to the engine, such as an `HttpClientHandler` or `SocketsHttpHandler` with its default settings, followed a redirect. Feintlane must see every redirect, or a scan could reach a host you did not name. | Set `AllowAutoRedirect = false` on the handler. |
 | `FL1018` | A request would leave the target | An attack built a request that does not start at the target, and Feintlane refused to send it. This is a bug in Feintlane. | Report it at https://github.com/feintlane/feintlane/issues with the attack id; leave out tokens and responses. |
+
+## Findings
+
+| Code | Error | Cause | Fix |
+| --- | --- | --- | --- |
+| `FL1019` | A finding without an answer | An attack reported a finding for a request the API never answered (it timed out, failed, or was not sent), and Feintlane refused it: a finding needs a response that proves it. This is a bug in Feintlane. | Report it at https://github.com/feintlane/feintlane/issues with the attack id; leave out tokens and responses. |
