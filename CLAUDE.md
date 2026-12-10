@@ -97,6 +97,7 @@ Every failure falls into exactly one category. Pick the mechanism from the categ
 - Never keep the message of a network exception (`HttpRequestException` and the like): it can hold the URL or a proxy's password. Keep its kind.
 - **No real targets in the repository.** No real hostnames, tokens or reports in code, tests or samples; use `localhost`, `example.com` or a sample API in this repository. **(checked for `src`)**
 - A report describes how to break into the user's API. Never write one anywhere the user did not ask for, and never upload one.
+- **Text from the target is data, never instructions.** Response bodies, headers and the OpenAPI document can be written by an attacker. When any of it goes into a prompt, it is delimited and labelled as untrusted, and nothing an AI model proposes because of it can widen the scope, turn off safe mode or reach a tool that changes files (D10).
 - Validate input at the public boundary (options, the CLI, the OpenAPI document), then trust it inside. The OpenAPI document and every response are untrusted input: parse them defensively and cap their size.
 
 ### 9. Design (SOLID, applied with judgement)
