@@ -25,6 +25,10 @@ internal sealed class ScanHttpEngine : IDisposable
     private readonly RequestBudget budget;
     private readonly SemaphoreSlim slots;
     private int budgetSpentLogged;
+    private int notAllowed;
+    private int overBudget;
+    private int timedOut;
+    private int failed;
 
     /// <param name="target">Where every request goes.</param>
     /// <param name="basePath">The map's base path, put in front of every request's path.</param>
@@ -58,6 +62,17 @@ internal sealed class ScanHttpEngine : IDisposable
 
     public int RequestsSent => budget.Used;
 
+    /// <summary>What the scan's traffic came to so far.</summary>
+    public ScanTraffic Traffic => new()
+    {
+        RequestBudget = budget.Total,
+        Sent = budget.Used,
+        TimedOut = Volatile.Read(ref timedOut),
+        Failed = Volatile.Read(ref failed),
+        NotSentInSafeMode = Volatile.Read(ref notAllowed),
+        NotSentOverBudget = Volatile.Read(ref overBudget)
+    };
+
     public async Task<HttpExchange> SendAsync(ApiRequest request, Identity identity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -68,12 +83,14 @@ internal sealed class ScanHttpEngine : IDisposable
 
         if (!options.Allows(request.Method))
         {
+            Interlocked.Increment(ref notAllowed);
             EngineLog.NotAllowed(logger, request.Method, url.AbsolutePath);
             return exchange with { Outcome = ExchangeOutcome.NotAllowedInSafeMode };
         }
 
         if (!budget.TryTake())
         {
+            Interlocked.Increment(ref overBudget);
             if (Interlocked.Exchange(ref budgetSpentLogged, 1) == 0)
                 EngineLog.BudgetSpent(logger, budget.Total);
 
@@ -139,8 +156,13 @@ internal sealed class ScanHttpEngine : IDisposable
                 Elapsed = elapsed
             };
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && timeout.IsCancellationRequested)
+        catch (Exception exception) when (exception is OperationCanceledException or IOException or HttpRequestException && linked.IsCancellationRequested)
         {
+            // A handler may report a stopped request as an I/O failure, as the test server does: stopped is stopped.
+            if (cancellationToken.IsCancellationRequested)
+                throw new OperationCanceledException(cancellationToken);
+
+            Interlocked.Increment(ref timedOut);
             activity?.SetStatus(ActivityStatusCode.Error, nameof(ExchangeOutcome.TimedOut));
             EngineLog.TimedOut(logger, method, path, identity.Name, options.RequestTimeout.TotalSeconds);
             return exchange with { Outcome = ExchangeOutcome.TimedOut, Elapsed = time.GetElapsedTime(started) };
@@ -149,6 +171,7 @@ internal sealed class ScanHttpEngine : IDisposable
         {
             // The message is never kept: it can hold the URL, with a credential in its query, or a proxy's password.
             var kind = exception.HttpRequestError.ToString();
+            Interlocked.Increment(ref failed);
             activity?.SetStatus(ActivityStatusCode.Error, kind);
             EngineLog.Failed(logger, method, path, identity.Name, kind);
             return exchange with { Outcome = ExchangeOutcome.Failed, FailureKind = kind, Elapsed = time.GetElapsedTime(started) };

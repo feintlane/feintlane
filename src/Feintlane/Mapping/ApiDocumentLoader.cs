@@ -12,8 +12,12 @@ namespace Feintlane.Mapping;
 /// Sends the request for a document given by URL. The caller owns it and its handler: the engine never creates an
 /// <see cref="HttpClient"/> of its own.
 /// </param>
-internal sealed class ApiDocumentLoader(HttpMessageInvoker http)
+/// <param name="time">The clock for the download's timeout; the system clock when left out.</param>
+internal sealed class ApiDocumentLoader(HttpMessageInvoker http, TimeProvider? time = null)
 {
+    /// <summary>How long a document may take to arrive, longer than any request of the scan: documents are large.</summary>
+    public static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(60);
+
     /// <summary>The largest document read. Large public APIs publish documents of a few MiB.</summary>
     public const int MaxDocumentBytes = 16 * 1024 * 1024;
 
@@ -52,6 +56,24 @@ internal sealed class ApiDocumentLoader(HttpMessageInvoker http)
         request.Headers.UserAgent.ParseAdd(ProductInfo.UserAgent);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypes.Json));
 
+        using var timeout = new CancellationTokenSource(DownloadTimeout, time ?? TimeProvider.System);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        try
+        {
+            return await DownloadAsync(request, url, source, linked.Token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or IOException or HttpRequestException && linked.IsCancellationRequested)
+        {
+            // A handler may report a stopped request as an I/O failure, as the test server does: stopped is stopped.
+            if (cancellationToken.IsCancellationRequested)
+                throw new OperationCanceledException(cancellationToken);
+
+            return ApiMapResult.Failure(ErrorCatalog.DocumentDownloadTimedOut(source, DownloadTimeout));
+        }
+    }
+
+    private async Task<ApiMapResult> DownloadAsync(HttpRequestMessage request, Uri url, string source, CancellationToken cancellationToken)
+    {
         using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
         if (IsRedirect(response.StatusCode))

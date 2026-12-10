@@ -16,7 +16,7 @@ dotnet test --filter "FullyQualifiedName~ConventionTests"   # the rules below th
 
 | Path | What lives there |
 | --- | --- |
-| `src/Feintlane` | The engine: the finding model today; OpenAPI reading, identities, the HTTP engine with its scope lock and budget, attacks and reports as they are built. |
+| `src/Feintlane` | The engine: OpenAPI reading, identities, the HTTP engine with its scope lock and budget, findings, and attacks (`Probes/`, one `IProbe` each, listed in `ProbeCatalog`), `FeintlaneScanner` that runs a scan, and report writers (`Reports/`). |
 | `src/Feintlane.Cli` | The `feintlane` command, a `dotnet tool`. Uses only the engine's public API. |
 | `samples/VulnApi` | A deliberately vulnerable API, the ground truth attacks are tested against. Each hole is marked `// FEINT-EXPECT:`, each safe twin `// FEINT-SAFE:`; `expected-findings.json` is generated from the markers. Never deployed, listens on loopback only. |
 | `tests/Feintlane.Tests` | Unit tests and `ConventionTests`. |

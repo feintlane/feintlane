@@ -11,7 +11,11 @@ internal static partial class SampleRequestBuilder
     // A path variable the document forgot to describe still needs a value; ids are the usual case.
     private const string UndescribedPathValue = "1";
 
-    public static ApiRequest For(ApiEndpoint endpoint)
+    /// <summary>
+    /// The endpoint's sample request. With <paramref name="everyValue"/>, every path, query and header parameter the
+    /// sample sends gets that value instead of a valid one: the way to see how the API handles input it does not expect.
+    /// </summary>
+    public static ApiRequest For(ApiEndpoint endpoint, string? everyValue = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
 
@@ -25,7 +29,9 @@ internal static partial class SampleRequestBuilder
             if (!parameter.Required && parameter.Example is null && parameter.Location != ApiParameterLocation.Path)
                 continue;
 
-            var values = Values(SampleValues.For(parameter.Schema, parameter.Example));
+            var values = everyValue is not null && parameter.Location != ApiParameterLocation.Cookie
+                ? [everyValue]
+                : Values(SampleValues.For(parameter.Schema, parameter.Example));
             switch (parameter.Location)
             {
                 case ApiParameterLocation.Path:

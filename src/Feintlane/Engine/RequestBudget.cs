@@ -10,5 +10,8 @@ internal sealed class RequestBudget(int total)
     public int Used => Total - Math.Max(Volatile.Read(ref remaining), 0);
 
     /// <summary>Takes one request from the budget; <see langword="false"/> when it is spent.</summary>
+    /// <summary>Whether a request was refused for lack of budget.</summary>
+    public bool Exhausted => Volatile.Read(ref remaining) < 0;
+
     public bool TryTake() => Interlocked.Decrement(ref remaining) >= 0;
 }
