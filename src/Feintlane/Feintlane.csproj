@@ -4,7 +4,7 @@
     <RootNamespace>Feintlane</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Feintlane</PackageId>
-    <Description>Attack-simulation engine for HTTP APIs: reads an OpenAPI document, attacks the API the way a real attacker would, and reports only what it can prove. Pre-release: the engine is being built.</Description>
+    <Description>Attack-simulation engine for HTTP APIs: reads an OpenAPI document, attacks the API the way a real attacker would, and reports only what it can prove. Pre-release: finds missing and forged tokens and misconfiguration, with text, JSON and SARIF reports, from code or the feintlane command.</Description>
     <PackageTags>security;api;openapi;swagger;dast;owasp;pentest;bola</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
