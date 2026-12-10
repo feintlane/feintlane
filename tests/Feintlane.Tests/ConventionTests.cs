@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -69,6 +70,22 @@ public sealed partial class ConventionTests
             Assert.False(MessageInPlace().IsMatch(text), $"{file} writes an exception message in place. Add it to the error catalog.");
     }
 
+    [Fact]
+    public void Every_engine_error_code_is_unique_in_range_and_documented()
+    {
+        // CLAUDE.md, rule 4: a code is FL + four digits, FL1xxx for the engine, with a row in docs/errors.md.
+        var codes = typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .ToList();
+        var reference = File.ReadAllText(RepositoryFiles.Path("docs", "errors.md"));
+        var documented = DocumentedEngineCode().Matches(reference).Select(match => match.Groups[1].Value).ToList();
+
+        Assert.NotEmpty(codes);
+        Assert.Equal(codes.Count, codes.Distinct().Count());
+        Assert.All(codes, code => Assert.Matches("^FL1[0-9]{3}$", code));
+        Assert.Equal(codes.Order(), documented.Order());
+    }
+
     private static IEnumerable<(string File, string Text)> SourceFiles() =>
         Directory.GetFiles(RepositoryFiles.Path("src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{System.IO.Path.DirectorySeparatorChar}obj{System.IO.Path.DirectorySeparatorChar}", StringComparison.Ordinal))
@@ -76,6 +93,9 @@ public sealed partial class ConventionTests
 
     [GeneratedRegex(@"https?://(?!localhost|127\.0\.0\.1|example\.(com|org)|github\.com|.*\.example\b)[a-z0-9.-]+\.[a-z]{2,}", RegexOptions.IgnoreCase)]
     private static partial Regex RealHost();
+
+    [GeneratedRegex(@"^\| `(FL1[0-9]{3})` \|", RegexOptions.Multiline)]
+    private static partial Regex DocumentedEngineCode();
 
     [GeneratedRegex(@"\.Result\b|\.Wait\(\)|\.GetAwaiter\(\)\.GetResult\(\)")]
     private static partial Regex BlockingWait();

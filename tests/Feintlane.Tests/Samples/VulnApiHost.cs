@@ -10,6 +10,9 @@ public sealed class VulnApiHost : IDisposable
 {
     private readonly WebApplicationFactory<BearerTokens> factory = new();
 
+    /// <summary>A handler that sends requests straight to the in-process app, with no port and no network.</summary>
+    public HttpMessageHandler CreateHandler() => factory.Server.CreateHandler();
+
     public HttpClient CreateClient() => factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     /// <summary>A token the API signed itself, good for <paramref name="lifetime"/> from now (negative: already expired).</summary>

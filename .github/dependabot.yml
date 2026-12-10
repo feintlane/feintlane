@@ -10,6 +10,11 @@ updates:
       # The .NET libraries move together; one pull request for all of them.
       dotnet:
         patterns: ["Microsoft.*", "System.*"]
+    ignore:
+      # Microsoft.OpenApi stays on the major version ASP.NET Core uses, so Feintlane can run in the same test project as
+      # the API it scans (D11 in ARCHITECTURE.md). Move it when ASP.NET Core moves.
+      - dependency-name: "Microsoft.OpenApi"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"

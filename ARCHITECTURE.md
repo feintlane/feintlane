@@ -7,7 +7,7 @@ that makes it, and never renumbered.
 
 | Package | Responsibility |
 | --- | --- |
-| `Feintlane` | The engine: the finding model (`Severity`, `ApiRisk`) today; OpenAPI reading, identities, the HTTP engine, attacks and reports as they are built. |
+| `Feintlane` | The engine: the finding model (`Severity`, `ApiRisk`, `FeintlaneError`) and OpenAPI reading today; identities, the HTTP engine, attacks and reports as they are built. Depends on `Microsoft.OpenApi` (D11). |
 | `Feintlane.Cli` | The `feintlane` command, a `dotnet tool`. Uses only the engine's public API. |
 
 Each package has one responsibility. A new concern, such as talking to an AI model, arrives as a package of its own
@@ -27,3 +27,4 @@ that depends on the engine, never as an option inside it (D7).
 | D8 | AI is optional and provider-agnostic | Users bring their own model or none at all; the engine works fully without one. | Accepted |
 | D9 | GitHub organization `feintlane` | Every package and tool of the project lives in one place, under the project's own name. | Accepted |
 | D10 | Agents drive, the engine decides; no agent configuration kit as a dependency | AI agents may plan attacks, call Feintlane's tools, rank and explain findings, and fix code in the user's editor. Whether something is vulnerable is still decided by the engine's deterministic checks (D4). Feintlane ships its own small set of agent instructions on top of its tools instead of building on a general-purpose kit such as everything-claude-code: such kits bring their own runtime, change fast, and let the model decide. Text that comes from the scanned API is untrusted data in every prompt, never instructions. | Accepted |
+| D11 | The engine reads OpenAPI documents with `Microsoft.OpenApi` 2.x, JSON only | Reading Swagger 2.0 and OpenAPI 3.0 and 3.1, with references, `allOf` and the differences between versions, is a large specification; the BCL has nothing for it, and a reader of our own would be a second product. `Microsoft.OpenApi` (MIT, maintained by Microsoft, the library ASP.NET Core itself uses) reads all three. It stays on the major version ASP.NET Core 10 uses (2.x): the in-process test integration puts Feintlane in the same test project as the user's API, where two major versions would conflict. YAML needs a second package and a YAML parser that expands aliases, which a hostile document can turn into a memory bomb; JSON only for now, with an error that says how to get the JSON form. External references are never loaded, so reading a document sends no request. | Accepted |
