@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.1.1-preview.1] - 2026-12-11
+
+### Security
+
+- A credential with a space typed without quotes, such as `--auth Bearer <token>`, was printed back in the command's error message, and so could reach a terminal or a CI log. The command now gives the position of an argument it does not recognize (`FL6003`), never its value, and hides every typed value in its other command-line errors. If you ran 0.1.0-preview.1 that way in a CI job whose logs others can read, replace that token.
+
 ## [0.1.0-preview.1] - 2026-12-10
 
 The first scans: `feintlane scan` reads an API's OpenAPI document, attacks every endpoint and reports what it proved,
