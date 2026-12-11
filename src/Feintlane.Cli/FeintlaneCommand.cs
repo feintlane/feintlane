@@ -32,8 +32,8 @@ internal static class FeintlaneCommand
         // A mistake on the command line exits with 2, as every other failure to scan does: 1 means findings.
         if (parsed.Errors.Count > 0 && !HelpAsked(parsed))
         {
-            foreach (var parseError in parsed.Errors)
-                await error.WriteLineAsync(parseError.Message).ConfigureAwait(false);
+            foreach (var message in ParseErrors.Describe(parsed, args))
+                await error.WriteLineAsync(message).ConfigureAwait(false);
 
             await error.WriteLineAsync("Run 'feintlane scan --help' to see the options.").ConfigureAwait(false);
             return ExitCodes.Failed;

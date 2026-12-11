@@ -113,6 +113,42 @@ public sealed class ScanCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_credential_typed_without_quotes_is_not_printed()
+    {
+        var token = Guid.NewGuid().ToString("N");
+
+        var run = await RunAsync([.. Scan(), "--auth", "Bearer", token]);
+
+        Assert.Equal(ExitCodes.Failed, run.ExitCode);
+        Assert.Contains($"{CliErrorCodes.ArgumentNotRecognized}: Argument 8 ", run.Error);
+        Assert.DoesNotContain(token, run.Error + run.Output);
+    }
+
+    [Theory]
+    [InlineData("--fail-on")]
+    [InlineData("--budget")]
+    [InlineData("--mode")]
+    public async Task A_value_that_does_not_parse_is_not_printed(string option)
+    {
+        var value = Guid.NewGuid().ToString("N");
+
+        var run = await RunAsync([.. Scan(), option, value]);
+
+        Assert.Equal(ExitCodes.Failed, run.ExitCode);
+        Assert.Contains(option, run.Error);
+        Assert.DoesNotContain(value, run.Error + run.Output);
+    }
+
+    [Fact]
+    public async Task A_short_value_is_hidden_without_garbling_the_message()
+    {
+        // "x", the document, also occurs inside the parser's word "expected".
+        var run = await RunAsync(["scan", "--spec", "x", "--target", "http://localhost", "--budget", "lots"]);
+
+        Assert.Contains("'(argument 7)' for option '--budget' as expected type", run.Error);
+    }
+
+    [Fact]
     public async Task A_cancelled_scan_exits_with_130_and_still_writes_its_report()
     {
         using var cancellation = new CancellationTokenSource();
