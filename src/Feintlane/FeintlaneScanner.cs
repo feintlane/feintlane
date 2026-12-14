@@ -11,7 +11,8 @@ public static class FeintlaneScanner
     /// <summary>
     /// Scans the API <paramref name="options"/> name. A configuration mistake, such as a target that is not a URL or an
     /// identity without a credential, throws <see cref="FeintlaneException"/> before any request; a document that cannot
-    /// be read or a target that answers no request is a failed result.
+    /// be read, one without the endpoints <see cref="ScanOptions.AdminOnly"/> names, or a target that answers no request
+    /// is a failed result.
     /// </summary>
     /// <exception cref="FeintlaneException">The options are not usable.</exception>
     /// <exception cref="ScanCanceledException">The scan was cancelled while attacking; it holds the findings proved before.</exception>
@@ -40,7 +41,10 @@ public static class FeintlaneScanner
         var engineOptions = EngineOptions(options);
         engineOptions.Validate();
         var target = ScanTarget.Create(options.Target, options.TargetOwnershipConfirmed);
-        var identities = IdentityParser.Parse(options.Auth, options.Identities);
+        var identities = IdentityParser.Parse(options.Auth, options.Identities, options.Admin);
+        var adminEndpoints = AdminEndpoints.Create(options.AdminOnly);
+        if (options.AdminOnly.Count > 0 && options.Admin is null)
+            throw new FeintlaneException(ErrorCatalog.AdminOnlyWithoutAdmin());
 
         cancellationToken.ThrowIfCancellationRequested();
         var startedAt = time.GetUtcNow();
@@ -53,8 +57,11 @@ public static class FeintlaneScanner
             return ScanResult.Failure(loaded.Errors);
 
         var map = loaded.Map;
+        if (adminEndpoints.Unmatched(map) is { } unmatched)
+            return ScanResult.Failure([ErrorCatalog.AdminOnlyMatchesNothing(unmatched)]);
+
         using var engine = new ScanHttpEngine(target, map.BasePath, engineOptions, handler, time, options.Logger ?? NullLogger.Instance);
-        var context = new ProbeContext(map, identities, engine, time);
+        var context = new ProbeContext(map, identities, adminEndpoints, engine, time);
         var run = await new ProbeRunner(ProbeCatalog.All).RunAsync(context, cancellationToken).ConfigureAwait(false);
 
         var traffic = engine.Traffic;

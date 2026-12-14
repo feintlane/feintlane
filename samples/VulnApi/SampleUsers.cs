@@ -9,4 +9,7 @@ internal static class SampleUsers
 
     /// <summary>An account that may read every customer's tickets, as a help desk does.</summary>
     public const string Support = "support";
+
+    /// <summary>The one account the admin endpoints are for.</summary>
+    public const string Admin = "admin";
 }

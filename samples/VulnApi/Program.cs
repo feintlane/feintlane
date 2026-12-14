@@ -34,6 +34,7 @@ app.UseCors();
 
 app.MapOpenApi();
 app.MapAuthorizationEndpoints();
+app.MapAdminEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapMisconfigurationEndpoints();
 

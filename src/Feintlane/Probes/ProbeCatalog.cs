@@ -10,6 +10,7 @@ internal static class ProbeCatalog
         new InvalidSignatureAcceptedProbe(),
         new ExpiredTokenAcceptedProbe(),
         new UnsignedTokenAcceptedProbe(),
+        new AdminFunctionProbe(),
         new CorsAnyOriginProbe(),
         new MissingSecurityHeadersProbe(),
         new StackTraceLeakProbe(),

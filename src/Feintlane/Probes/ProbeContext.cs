@@ -9,15 +9,24 @@ namespace Feintlane.Probes;
 /// What every probe of one scan shares: the map, the identities, the engine that sends their requests, and the sample
 /// request of each endpoint as each identity, sent once however many probes look at it.
 /// </summary>
-internal sealed class ProbeContext(ApiMap map, IReadOnlyList<Identity> identities, ScanHttpEngine engine, TimeProvider time)
+internal sealed class ProbeContext(ApiMap map, IReadOnlyList<Identity> identities, AdminEndpoints adminEndpoints, ScanHttpEngine engine, TimeProvider time)
 {
     private readonly ConcurrentDictionary<(ApiEndpoint, string), Lazy<Task<HttpExchange>>> baselines = new();
     private readonly FindingBuilder findings = new(new SecretMasker(identities));
 
     public ApiMap Map { get; } = map;
 
-    /// <summary>The anonymous identity first, then the ones the user gave.</summary>
+    /// <summary>The anonymous identity first, then the ones the user gave, the admin last.</summary>
     public IReadOnlyList<Identity> Identities { get; } = identities;
+
+    /// <summary>The ordinary signed-in users: not the admin, and no one whose token has expired.</summary>
+    public IReadOnlyList<Identity> Users { get; } = [.. identities.Where(identity =>
+        identity is { Credential: not null, IsAdmin: false }
+        && !(JsonWebToken.Read(identity) is { } token && JsonWebToken.IsExpired(token.Payload, time.GetUtcNow())))];
+
+    public Identity? Admin { get; } = identities.FirstOrDefault(identity => identity.IsAdmin);
+
+    public AdminEndpoints AdminEndpoints { get; } = adminEndpoints;
 
     public TimeProvider Time { get; } = time;
 

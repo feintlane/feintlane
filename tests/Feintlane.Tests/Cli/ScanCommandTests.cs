@@ -176,7 +176,7 @@ public sealed class ScanCommandTests : IDisposable
         ["scan", "--spec", SampleApiTarget.Document, "--target", "http://localhost", .. more];
 
     private string[] WithTokens() =>
-        ["--auth", api.Auth(), .. api.OtherIdentities().SelectMany(identity => new[] { "--identity", identity })];
+        ["--auth", api.Auth(), "--admin", api.Admin(), "--admin-only", VulnApiHost.AdminOnly, .. api.OtherIdentities().SelectMany(identity => new[] { "--identity", identity })];
 
     private Task<ScanResult> ScanAsync(ScanOptions options, CancellationToken cancellationToken) =>
         FeintlaneScanner.ScanAsync(options, api.CreateHandler(), TimeProvider.System, cancellationToken);

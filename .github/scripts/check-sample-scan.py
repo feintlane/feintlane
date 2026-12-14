@@ -4,7 +4,7 @@ Usage: check-sample-scan.py <report.json> <expected-findings.json>
 
 Each proof's curl command is run with real curl, with the identities' credentials in the variables the report names,
 and must get the status code the report recorded. Credentials come from FEINTLANE_AUTH,
-FEINTLANE_BOB_TOKEN and FEINTLANE_EXPIRED_TOKEN.
+FEINTLANE_BOB_TOKEN, FEINTLANE_ADMIN_TOKEN and FEINTLANE_EXPIRED_TOKEN.
 """
 
 import json
@@ -16,6 +16,7 @@ import sys
 CREDENTIALS = {
     "FEINTLANE_DEFAULT": "FEINTLANE_AUTH",
     "FEINTLANE_BOB": "FEINTLANE_BOB_TOKEN",
+    "FEINTLANE_ADMIN": "FEINTLANE_ADMIN_TOKEN",
     "FEINTLANE_EXPIRED": "FEINTLANE_EXPIRED_TOKEN",
 }
 

@@ -76,6 +76,28 @@ public sealed class IdentityParserTests
     }
 
     [Fact]
+    public void The_admin_comes_last_and_is_the_only_one_marked_as_one()
+    {
+        var identities = IdentityParser.Parse($"Bearer {secret}", ["bob=x"], "root=y");
+
+        Assert.Equal(["anonymous", "default", "bob", "root"], identities.Select(identity => identity.Name));
+        Assert.Equal("root", Assert.Single(identities, identity => identity.IsAdmin).Name);
+    }
+
+    [Theory]
+    [InlineData("bob=y", ErrorCodes.IdentityNameRepeated)]
+    [InlineData("Bearer y", ErrorCodes.IdentityNameInvalid)]
+    [InlineData("root=Bearer {0}", ErrorCodes.AdminIsOrdinaryUser)]
+    [InlineData("root={0}", ErrorCodes.AdminIsOrdinaryUser)]
+    public void An_admin_that_is_not_an_account_of_its_own_is_refused(string admin, string code)
+    {
+        var error = Assert.Throws<FeintlaneException>(() => IdentityParser.Parse(null, ["bob=x", $"alice=Bearer {secret}"], string.Format(admin, secret))).Error;
+
+        Assert.Equal(code, error.Code);
+        Assert.DoesNotContain(secret, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_identity_never_prints_its_credential()
     {
         var identity = IdentityParser.Parse($"Bearer {secret}", [])[1];

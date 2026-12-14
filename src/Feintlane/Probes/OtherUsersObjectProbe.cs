@@ -24,7 +24,7 @@ internal sealed class OtherUsersObjectProbe : IProbe
         if (ItemEndpoint.Of(context.Map, endpoint) is not { } item)
             return null;
 
-        var users = Users(context);
+        var users = context.Users;
         for (var first = 0; first < users.Count; first++)
         {
             for (var second = first + 1; second < users.Count; second++)
@@ -51,19 +51,20 @@ internal sealed class OtherUsersObjectProbe : IProbe
     {
         // Each step runs only when the one before it left the hole possible: a correct API is sent two requests, not five.
         var read = await ReadAsync(one.Id, one.User).ConfigureAwait(false);
-        if (!IsWhole(read))
+        if (!read.IsWhole())
             return null;
 
         var crossed = await ReadAsync(one.Id, other.User).ConfigureAwait(false);
-        if (!IsSame(crossed, read))
+        if (!crossed.IsSameAs(read))
             return null;
 
         // Two objects with one answer mean the endpoint ignores the id.
         var otherRead = await ReadAsync(other.Id, other.User).ConfigureAwait(false);
-        if (!IsWhole(otherRead) || IsSame(otherRead, read))
+        if (!otherRead.IsWhole() || otherRead.IsSameAs(read))
             return null;
 
-        if (!IsSame(await ReadAsync(other.Id, one.User).ConfigureAwait(false), otherRead))
+        var crossedBack = await ReadAsync(other.Id, one.User).ConfigureAwait(false);
+        if (!crossedBack.IsSameAs(otherRead))
             return null;
 
         // What anyone reads without signing in is public, or FA201's finding.
@@ -77,18 +78,4 @@ internal sealed class OtherUsersObjectProbe : IProbe
 
         Task<HttpExchange> ReadAsync(string id, Identity user) => context.SendAsync(item.Read(id), user, cancellationToken);
     }
-
-    /// <summary>The identities that can stand for a signed-in user: an expired token is no user.</summary>
-    private static List<Identity> Users(ProbeContext context)
-    {
-        var now = context.Time.GetUtcNow();
-        return [.. context.Identities.Where(identity =>
-            identity.Credential is not null && !(JsonWebToken.Read(identity) is { } token && JsonWebToken.IsExpired(token.Payload, now)))];
-    }
-
-    private static bool IsWhole(HttpExchange exchange) =>
-        exchange.Succeeded() && !exchange.ResponseTruncated && !exchange.ResponseBody.IsEmpty;
-
-    private static bool IsSame(HttpExchange exchange, HttpExchange expected) =>
-        IsWhole(exchange) && exchange.StatusCode == expected.StatusCode && exchange.ResponseBody.Span.SequenceEqual(expected.ResponseBody.Span);
 }

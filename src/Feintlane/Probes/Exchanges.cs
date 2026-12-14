@@ -9,6 +9,15 @@ internal static class Exchanges
     public static bool Succeeded(this HttpExchange exchange) =>
         exchange.Outcome == ExchangeOutcome.Completed && exchange.StatusCode is >= 200 and < 300;
 
+    /// <summary>The API did what was asked, and its answer was read to the end and holds something to compare.</summary>
+    public static bool IsWhole(this HttpExchange exchange) =>
+        exchange.Succeeded() && !exchange.ResponseTruncated && !exchange.ResponseBody.IsEmpty;
+
+    /// <summary>Both answers are whole, with the same status and the same body to the byte.</summary>
+    public static bool IsSameAs(this HttpExchange exchange, HttpExchange expected) =>
+        exchange.IsWhole() && expected.IsWhole() && exchange.StatusCode == expected.StatusCode
+        && exchange.ResponseBody.Span.SequenceEqual(expected.ResponseBody.Span);
+
     /// <summary>The API refused for lack of valid credentials: 401 or 403.</summary>
     public static bool RefusedCredentials(this HttpExchange exchange) =>
         exchange.Outcome == ExchangeOutcome.Completed && exchange.StatusCode is 401 or 403;

@@ -37,6 +37,19 @@ internal sealed class ScanCommand
         AllowMultipleArgumentsPerToken = false
     };
 
+    private readonly Option<string?> admin = new("--admin")
+    {
+        HelpName = "name=credential",
+        Description = "An admin, as <name>=<credential>, to test whether the ordinary users of --auth and --identity can call the admin's endpoints: those with 'admin' in their path, and those of --admin-only."
+    };
+
+    private readonly Option<string[]> adminOnly = new("--admin-only")
+    {
+        HelpName = "path",
+        Description = "A path only an admin may call, as the document writes it, with * for anything, such as \"/reports/*\"; repeat for more. Needed only for paths without 'admin' in them.",
+        AllowMultipleArgumentsPerToken = false
+    };
+
     private readonly Option<bool> ownTarget = new("--i-own-this-target")
     {
         Description = "Confirms you own the target or are allowed in writing to test it. Needed when it is not this machine or a private network."
@@ -99,7 +112,7 @@ internal sealed class ScanCommand
 
         Command = new Command("scan", "Attacks the API and reports every hole it can prove, each with a curl command that shows it again.")
         {
-            spec, target, auth, identity, ownTarget, mode, budget, concurrency, timeout, failOn, json, sarif
+            spec, target, auth, identity, admin, adminOnly, ownTarget, mode, budget, concurrency, timeout, failOn, json, sarif
         };
         Command.SetAction(RunAsync);
     }
@@ -126,6 +139,8 @@ internal sealed class ScanCommand
             TargetOwnershipConfirmed = parsed.GetValue(ownTarget),
             Auth = parsed.GetValue(auth) ?? NonEmpty(environment(AuthVariable)),
             Identities = parsed.GetValue(identity) ?? [],
+            Admin = parsed.GetValue(admin),
+            AdminOnly = parsed.GetValue(adminOnly) ?? [],
             Mode = parsed.GetValue(mode),
             RequestBudget = parsed.GetValue(budget),
             MaxConcurrency = parsed.GetValue(concurrency),

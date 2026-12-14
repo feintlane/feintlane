@@ -5,7 +5,7 @@ namespace Feintlane.Engine;
 
 /// <summary>
 /// Reads identities as the user gives them: <c>--auth &lt;credential&gt;</c> for one identity named
-/// <see cref="DefaultName"/>, and <c>--identity &lt;name&gt;=&lt;credential&gt;</c> for each of several. A credential is
+/// <see cref="DefaultName"/>, <c>--identity &lt;name&gt;=&lt;credential&gt;</c> for each of several, and <c>--admin</c> in the same form for an admin. A credential is
 /// <c>Bearer &lt;token&gt;</c>, <c>Basic &lt;credentials&gt;</c>, a bare token (sent as a bearer token),
 /// <c>header:&lt;Name&gt;=&lt;value&gt;</c>, <c>query:&lt;name&gt;=&lt;value&gt;</c> or <c>cookie:&lt;name&gt;=&lt;value&gt;</c>.
 /// An error names the identity by its name or position, never by its credential.
@@ -16,8 +16,8 @@ internal static partial class IdentityParser
 
     private const string AuthorizationHeader = "Authorization";
 
-    /// <summary>The anonymous identity first, then the ones given, in order.</summary>
-    public static IReadOnlyList<Identity> Parse(string? auth, IReadOnlyList<string> identities)
+    /// <summary>The anonymous identity first, then the ones given, in order, and the admin last.</summary>
+    public static IReadOnlyList<Identity> Parse(string? auth, IReadOnlyList<string> identities, string? admin = null)
     {
         ArgumentNullException.ThrowIfNull(identities);
 
@@ -26,22 +26,34 @@ internal static partial class IdentityParser
             parsed.Add(new Identity(DefaultName, Credential(auth, "--auth")));
 
         for (var index = 0; index < identities.Count; index++)
+            Add(Named(identities[index], string.Create(CultureInfo.InvariantCulture, $"identity {index + 1} (--identity)")));
+
+        if (admin is not null)
         {
-            var identity = Named(identities[index], index + 1);
+            var identity = Named(admin, "the admin (--admin)") with { IsAdmin = true };
+
+            // An admin who is also an ordinary user gets the admin's answer everywhere, which would look like a hole.
+            if (parsed.FirstOrDefault(existing => existing.Credential?.Value.Reveal() == identity.Credential!.Value.Reveal()) is { } same)
+                throw new FeintlaneException(ErrorCatalog.AdminIsOrdinaryUser(identity.Name, same.Name));
+
+            Add(identity);
+        }
+
+        return parsed;
+
+        void Add(Identity identity)
+        {
             if (parsed.Any(existing => string.Equals(existing.Name, identity.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new FeintlaneException(ErrorCatalog.IdentityNameRepeated(identity.Name));
 
             parsed.Add(identity);
         }
-
-        return parsed;
     }
 
-    private static Identity Named(string text, int position)
+    private static Identity Named(string text, string label)
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var label = string.Create(CultureInfo.InvariantCulture, $"identity {position} (--identity)");
         var separator = text.IndexOf('=', StringComparison.Ordinal);
         if (separator <= 0)
             throw new FeintlaneException(ErrorCatalog.IdentityNameInvalid(label));
