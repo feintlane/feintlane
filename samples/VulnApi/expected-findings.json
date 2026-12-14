@@ -4,7 +4,17 @@
     {
       "attack": "FA101",
       "method": "GET",
+      "path": "/claims/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
       "path": "/letters/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/statements/{id}"
     },
     {
       "attack": "FA201",
@@ -71,12 +81,32 @@
     {
       "attack": "FA101",
       "method": "GET",
+      "path": "/dashboards/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/memos/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
       "path": "/parcels/{id}"
     },
     {
       "attack": "FA101",
       "method": "GET",
+      "path": "/payslips/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
       "path": "/recipes/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/stamps/{id}"
     },
     {
       "attack": "FA101",

@@ -47,22 +47,26 @@ Feintlane takes the ids from the API's own lists: for `GET /orders/{id}` it read
 an id that only one of them sees, for each. It reports the endpoint only when all of this holds:
 
 1. Each user reads the other's object and gets exactly the answer its owner gets.
-2. The two objects' answers differ, so the endpoint does not ignore the id.
+2. The two objects' answers differ in more than their ids, so the endpoint neither ignores the id nor only repeats it.
 3. The same request without credentials is refused, so the object is not public.
 
-Asking both ways keeps an account that may read everyone's objects, such as support, from being reported.
+Asking both ways keeps an account that may read everyone's objects, such as support, from being reported. With more than
+two users, every pair is tried until one proves the hole, within the request budget.
+
+"Exactly the answer" is byte for byte. When an answer holds a field that changes on every read, such as a trace id or the
+time, the owner reads their own object a second time, and only the JSON fields that changed between those two reads are
+left out of the comparison; the finding names them. Anything else that differs, such as text hidden from the other
+user, means no finding. Answers that are not JSON, or whose shape changes between two reads, are compared byte for byte
+only.
 
 Runs on `GET` endpoints with one id in their path, such as `/orders/{id}` or `/orders/{id}/invoice`, when the document
 also has the list in front of it (`GET /orders`). The list is a JSON array, or an object with one array of objects in it.
-Give two **ordinary** users, each with at least one object of their own: with one user, or with empty lists, FA101 has
-nothing to compare and reports nothing.
+Give two **ordinary** users who must not see each other's data, each with at least one object of their own: with one
+user, or with empty lists, FA101 has nothing to compare and reports nothing. Users of the same team or tenant may be
+allowed to read each other's objects, which looks the same as a hole from outside: take them from different tenants.
 
-Two things to know when reading a report:
-
-- An endpoint that is meant for every signed-in user, while its list shows only the caller's own objects, looks the same
-  from outside and is reported.
-- An answer that changes on every read, for example because it holds the current time, never equals the owner's, so a hole
-  there is missed.
+An endpoint that is meant for every signed-in user, while its list shows only the caller's own objects, also looks the
+same as a hole from outside and is reported.
 
 Fix: look the object up by its id **and** the signed-in user, and answer 404 when it is not theirs. Do it in one place,
 such as the query every endpoint uses, so a new endpoint cannot forget it.

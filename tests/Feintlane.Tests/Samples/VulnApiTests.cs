@@ -116,6 +116,60 @@ public sealed class VulnApiTests(VulnApiHost api) : IClassFixture<VulnApiHost>
     }
 
     [Fact]
+    public async Task Customers_open_each_others_claims_but_not_the_support_teams()
+    {
+        var (alice, support) = (api.Token("alice", Hour), api.Token("support", Hour));
+
+        Assert.Equal(HttpStatusCode.OK, (await Get("/claims/201", alice)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Get("/claims/301", alice)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Get("/claims/101", support)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_stamp_says_the_same_to_every_user_and_holds_nothing_but_its_id()
+    {
+        var alices = await (await Get("/stamps/101", api.Token("alice", Hour))).Content.ReadAsStringAsync();
+        var bobs = await (await Get("/stamps/101", api.Token("bob", Hour))).Content.ReadAsStringAsync();
+
+        Assert.Equal("""{"id":"101","valid":true}""", alices);
+        Assert.Equal(alices, bobs);
+    }
+
+    [Fact]
+    public async Task A_statement_opens_to_any_user_and_no_two_answers_are_equal()
+    {
+        var (alice, bob) = (api.Token("alice", Hour), api.Token("bob", Hour));
+
+        var first = await (await Get("/statements/101", alice)).Content.ReadAsStringAsync();
+        var second = await (await Get("/statements/101", alice)).Content.ReadAsStringAsync();
+        var bobs = await (await Get("/statements/101", bob)).Content.ReadAsStringAsync();
+
+        Assert.NotEqual(first, second);
+        Assert.Contains("Written by alice, to the bank.", bobs, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_memo_shows_its_text_only_to_its_owner()
+    {
+        var alices = await (await Get("/memos/101", api.Token("alice", Hour))).Content.ReadAsStringAsync();
+        var bobs = await (await Get("/memos/101", api.Token("bob", Hour))).Content.ReadAsStringAsync();
+
+        Assert.Contains("Written by alice, to the bank.", alices, StringComparison.Ordinal);
+        Assert.DoesNotContain("Written by alice", bobs, StringComparison.Ordinal);
+        Assert.Contains("(hidden)", bobs, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_payslip_is_only_its_owners_and_a_dashboard_always_the_callers()
+    {
+        var (alice, bob) = (api.Token("alice", Hour), api.Token("bob", Hour));
+
+        Assert.Equal(HttpStatusCode.OK, (await Get("/payslips/101", alice)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Get("/payslips/101", bob)).StatusCode);
+        Assert.Contains("\"user\":\"bob\"", await (await Get("/dashboards/101", bob)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_survey_is_the_same_for_every_user_and_every_id()
     {
         var alices = await (await Get("/surveys/101", api.Token("alice", Hour))).Content.ReadAsStringAsync();

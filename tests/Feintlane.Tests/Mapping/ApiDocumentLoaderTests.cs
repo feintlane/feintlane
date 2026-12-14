@@ -24,8 +24,8 @@ public sealed class ApiDocumentLoaderTests(VulnApiHost api) : IClassFixture<Vuln
         var protectedPaths = result.Map.Endpoints.Where(endpoint => endpoint.RequiresCredentials).Select(endpoint => endpoint.Path).Order(StringComparer.Ordinal);
         Assert.Equal(
             [
-                "/addresses", "/admin/alerts", "/admin/invitations", "/admin/invitations/{id}", "/admin/session", "/admin/users", "/badges", "/badges/{id}", "/invoices", "/letters", "/letters/{id}", "/operations/audit-log", "/operations/usage", "/orders", "/parcels", "/parcels/{id}",
-                "/payment-methods", "/profile", "/recipes", "/recipes/{id}", "/surveys", "/surveys/{id}", "/tickets", "/tickets/{id}", "/wish-lists"
+                "/addresses", "/admin/alerts", "/admin/invitations", "/admin/invitations/{id}", "/admin/session", "/admin/users", "/badges", "/badges/{id}", "/claims", "/claims/{id}", "/dashboards", "/dashboards/{id}", "/invoices", "/letters", "/letters/{id}", "/memos", "/memos/{id}", "/operations/audit-log", "/operations/usage", "/orders", "/parcels", "/parcels/{id}",
+                "/payment-methods", "/payslips", "/payslips/{id}", "/profile", "/recipes", "/recipes/{id}", "/stamps", "/stamps/{id}", "/statements", "/statements/{id}", "/surveys", "/surveys/{id}", "/tickets", "/tickets/{id}", "/wish-lists"
             ],
             protectedPaths);
         Assert.All(
