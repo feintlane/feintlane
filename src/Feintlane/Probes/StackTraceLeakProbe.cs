@@ -25,18 +25,18 @@ internal sealed partial class StackTraceLeakProbe : IProbe
     public AttackDescriptor Attack { get; } = new(
         "FA803", ApiRisk.SecurityMisconfiguration, Severity.Low, "An error response shows a stack trace.");
 
-    public async Task<Finding?> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
+    public async Task<ProbeOutcome> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
     {
         var caller = context.Caller(endpoint);
         var baseline = await context.BaselineAsync(endpoint, caller, cancellationToken).ConfigureAwait(false);
         if (Report(context, endpoint, baseline, caller) is { } finding)
-            return finding;
+            return ProbeOutcome.Found(finding);
 
         if (!endpoint.Parameters.Any(parameter => parameter.Location != ApiParameterLocation.Cookie))
-            return null;
+            return ProbeOutcome.None;
 
         var malformed = await context.SendAsync(SampleRequestBuilder.For(endpoint, MalformedValue), caller, cancellationToken).ConfigureAwait(false);
-        return Report(context, endpoint, malformed, caller);
+        return Report(context, endpoint, malformed, caller) is { } malformedFinding ? ProbeOutcome.Found(malformedFinding) : ProbeOutcome.None;
     }
 
     private Finding? Report(ProbeContext context, ApiEndpoint endpoint, HttpExchange exchange, Identity caller) =>

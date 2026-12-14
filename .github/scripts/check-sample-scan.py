@@ -1,6 +1,7 @@
-"""Checks a scan of the sample API: it found every marked hole and nothing else, and every proof runs.
+"""Checks a scan of the sample API: it found every marked hole and nothing else, every proof runs, and it says it could
+not test exactly what a scan in the tests could not.
 
-Usage: check-sample-scan.py <report.json> <expected-findings.json>
+Usage: check-sample-scan.py <report.json> <expected-findings.json> <expected-untested.json>
 
 Each proof's curl command is run with real curl, with the identities' credentials in the variables the report names,
 and must get the status code the report recorded. Credentials come from FEINTLANE_AUTH,
@@ -21,11 +22,13 @@ CREDENTIALS = {
 }
 
 
-def main(report_path, expected_path):
+def main(report_path, expected_path, untested_path):
     with open(report_path, encoding="utf-8") as file:
         report = json.load(file)
     with open(expected_path, encoding="utf-8") as file:
         expected = json.load(file)
+    with open(untested_path, encoding="utf-8") as file:
+        expected_untested = json.load(file)
 
     problems = []
     if not report["succeeded"] or not report["complete"]:
@@ -56,11 +59,17 @@ def main(report_path, expected_path):
         else:
             print(f"ok  {name}: the proof got {status} again")
 
+    # The packed tool, over sockets, must see the API as the tests see it in process.
+    untested = {(u["attackId"], u["reason"], e) for u in report.get("notTested", []) for e in u["endpoints"]}
+    wanted_untested = {(u["attack"], u["reason"], e) for u in expected_untested["notTested"] for e in u["endpoints"]}
+    problems += [f"not tested, and not expected: {a} {r} {e}" for a, r, e in sorted(untested - wanted_untested)]
+    problems += [f"expected as not tested, but it was not named: {a} {r} {e}" for a, r, e in sorted(wanted_untested - untested)]
+
     for problem in problems:
         print(f"::error::{problem}")
-    print(f"{len(found)} findings, {len(wanted)} expected, {len(problems)} problems")
+    print(f"{len(found)} findings, {len(wanted)} expected; {len(untested)} not tested, {len(wanted_untested)} expected; {len(problems)} problems")
     return 1 if problems else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    sys.exit(main(sys.argv[1], sys.argv[2], sys.argv[3]))

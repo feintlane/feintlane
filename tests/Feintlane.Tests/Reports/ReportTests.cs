@@ -86,6 +86,44 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_report_says_which_attacks_could_not_run_where_and_how_to_fix_it()
+    {
+        var result = await ScanAsync();
+        Assert.NotEmpty(result.NotTested);
+
+        using var json = JsonDocument.Parse(await WriteAsync(new JsonReportWriter(), result));
+        var written = json.RootElement.GetProperty("notTested").EnumerateArray()
+            .Select(entry => $"{entry.GetProperty("attackId").GetString()} {entry.GetProperty("reason").GetString()} {entry.GetProperty("fix").GetString()} "
+                + string.Join(",", entry.GetProperty("endpoints").EnumerateArray().Select(endpoint => endpoint.GetString())));
+        Assert.Equal(result.NotTested.Select(entry => $"{entry.AttackId} {entry.Reason} {entry.Fix} {string.Join(",", entry.Endpoints)}"), written);
+
+        using var sarif = JsonDocument.Parse(await WriteAsync(new SarifReportWriter(), result));
+        var run = sarif.RootElement.GetProperty("runs")[0];
+        var notifications = run.GetProperty("invocations")[0].GetProperty("toolExecutionNotifications").EnumerateArray().ToList();
+        Assert.Equal(result.NotTested.Select(entry => $"{entry.AttackId} {entry.Reason}"),
+            notifications.Select(item => $"{item.GetProperty("associatedRule").GetProperty("id").GetString()} {item.GetProperty("descriptor").GetProperty("id").GetString()}"));
+        Assert.All(notifications, item => Assert.Equal("warning", item.GetProperty("level").GetString()));
+        Assert.True(run.GetProperty("invocations")[0].GetProperty("executionSuccessful").GetBoolean());
+
+        var text = await WriteAsync(new TextReportWriter(), result);
+        Assert.Contains("Not tested: some attacks could not run on ", text);
+        Assert.All(result.NotTested, entry => Assert.Contains($"  {entry.Why} {entry.Fix}", text));
+        Assert.All(result.NotTested, entry => Assert.Contains($"    {entry.AttackId} on ", text));
+    }
+
+    [Fact]
+    public async Task The_text_report_shows_a_few_endpoints_of_a_long_list_and_says_how_many_more()
+    {
+        var result = await ScanAsync();
+        var longest = result.NotTested.MaxBy(entry => entry.Endpoints.Count)!;
+        Assert.True(longest.Endpoints.Count > 5);
+
+        var text = await WriteAsync(new TextReportWriter(), result);
+
+        Assert.Contains($"    {longest.AttackId} on {longest.Endpoints.Count} endpoints: {string.Join(", ", longest.Endpoints.Take(5))} and {longest.Endpoints.Count - 5} more\n", text.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
     public async Task No_report_holds_a_token_of_the_scan()
     {
         var options = SampleApiTarget.Options(api);

@@ -18,31 +18,43 @@ internal sealed class AdminFunctionProbe : IProbe
     public AttackDescriptor Attack { get; } = new(
         "FA501", ApiRisk.BrokenFunctionLevelAuthorization, Severity.High, "An ordinary user can call an admin endpoint.");
 
-    public async Task<Finding?> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
+    public async Task<ProbeOutcome> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
     {
-        if (context.Admin is not { } admin || context.Users.Count == 0 || endpoint.Method != "GET" || context.AdminEndpoints.Reason(endpoint) is not { } reason)
-            return null;
+        if (endpoint.Method != "GET" || context.AdminEndpoints.Reason(endpoint) is not { } reason)
+            return ProbeOutcome.None;
+
+        if (context.Users.Count == 0)
+            return ProbeOutcome.NotTested(UntestedReason.NeedsUser);
+
+        if (context.Admin is not { } admin)
+            return ProbeOutcome.NotTested(UntestedReason.NeedsAdmin);
 
         var request = await RequestAsync(context, endpoint, admin, cancellationToken).ConfigureAwait(false);
 
         // The admin's answer is what a user's is compared with; what anyone reads without signing in is not for admins.
         var expected = await ReadAsync(admin).ConfigureAwait(false);
+        if (expected.Outcome != ExchangeOutcome.Completed)
+            return ProbeOutcome.None;
+
+        if (expected.RefusedCredentials())
+            return ProbeOutcome.NotTested(UntestedReason.AdminRefused);
+
         if (!expected.IsWhole() || IsEmptyList(expected))
-            return null;
+            return ProbeOutcome.NotTested(UntestedReason.NothingToCompare);
 
         var anonymous = await ReadAsync(Identity.Anonymous).ConfigureAwait(false);
         if (anonymous.Outcome != ExchangeOutcome.Completed || anonymous.Succeeded())
-            return null;
+            return ProbeOutcome.None;
 
         var answers = await Task.WhenAll(context.Users.Select(ReadAsync)).ConfigureAwait(false);
         var index = Array.FindIndex(answers, answer => answer.IsSameAs(expected));
         if (index < 0)
-            return null;
+            return ProbeOutcome.None;
 
         var user = context.Users[index];
-        return context.Report(Attack, endpoint, answers[index], user,
+        return ProbeOutcome.Found(context.Report(Attack, endpoint, answers[index], user,
             $"{endpoint} {reason}, so only an admin should call it, yet '{user.Name}', an ordinary user, got the same answer as the admin '{admin.Name}'. "
-            + $"Without credentials the endpoint answered {anonymous.StatusText()}.");
+            + $"Without credentials the endpoint answered {anonymous.StatusText()}."));
 
         Task<HttpExchange> ReadAsync(Identity identity) => request is null
             ? context.BaselineAsync(endpoint, identity, cancellationToken)

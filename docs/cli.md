@@ -41,8 +41,9 @@ A credential is `Bearer <token>`, `Basic <credentials>`, a bare token (sent as `
 argument can show in your shell history and in the process list.
 
 The report goes to the console; `--json` and `--sarif` write it to files as well, and only there. Their formats are in
-[reports.md](reports.md). A cancelled scan (Ctrl+C) stops sending at once and still prints and writes the findings it
-proved.
+[reports.md](reports.md). After the findings, the report says which attacks could not run on which endpoints, why, and
+what to give so they do, such as a second user or a bigger budget. A cancelled scan (Ctrl+C) stops sending at once and
+still prints and writes the findings it proved.
 
 ## Exit codes
 

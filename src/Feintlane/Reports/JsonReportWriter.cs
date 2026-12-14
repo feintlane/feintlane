@@ -85,6 +85,24 @@ public sealed class JsonReportWriter : IReportWriter
             WriteFinding(json, finding);
 
         json.WriteEndArray();
+
+        json.WriteStartArray("notTested");
+        foreach (var attack in result.NotTested)
+        {
+            json.WriteStartObject();
+            json.WriteString("attackId", attack.AttackId);
+            json.WriteString("reason", attack.Reason);
+            json.WriteString("why", attack.Why);
+            json.WriteString("fix", attack.Fix);
+            json.WriteStartArray("endpoints");
+            foreach (var endpoint in attack.Endpoints)
+                json.WriteStringValue(endpoint);
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+
+        json.WriteEndArray();
     }
 
     private static void WriteFinding(Utf8JsonWriter json, Finding finding)

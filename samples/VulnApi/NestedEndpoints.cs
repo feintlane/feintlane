@@ -71,6 +71,14 @@ internal static class NestedEndpoints
                 : NotFound())
             .RequireBearerToken();
 
+        // No folder has drafts yet: a scan finds no object under a user's own folder, and says it could not test the endpoint.
+        app.MapGet("/folders/{folderId}/drafts", (string folderId, ClaimsPrincipal user) =>
+            OwnFolder(folderId, user) is not null ? Results.Ok(Array.Empty<object>()) : NotFound())
+            .RequireBearerToken();
+
+        // FEINT-SAFE: FA101 GET /folders/{folderId}/drafts/{draftId}
+        app.MapGet("/folders/{folderId}/drafts/{draftId}", (string folderId, string draftId) => NotFound()).RequireBearerToken();
+
         // Both users are in the one team, and each lists only the documents they wrote.
         app.MapGet("/teams", (ClaimsPrincipal user) => TeamMembers.Contains(Subject(user)) ? [new { Id = Team }] : Array.Empty<object>())
             .RequireBearerToken();

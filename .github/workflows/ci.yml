@@ -112,7 +112,7 @@ jobs:
           set -e
           if [ "$code" -ne 1 ]; then echo "::error::feintlane scan exited with $code; a scan that finds holes exits with 1."; exit 1; fi
 
-          python3 -I .github/scripts/check-sample-scan.py "$RUNNER_TEMP/report.json" samples/VulnApi/expected-findings.json
+          python3 -I .github/scripts/check-sample-scan.py "$RUNNER_TEMP/report.json" samples/VulnApi/expected-findings.json samples/VulnApi/expected-untested.json
 
   sign-off:
     name: Signed off (DCO)

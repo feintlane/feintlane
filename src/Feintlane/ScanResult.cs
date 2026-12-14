@@ -35,6 +35,13 @@ public sealed class ScanResult
     /// <summary>The proved holes, the most severe first.</summary>
     public IReadOnlyList<Finding> Findings { get; private init; } = [];
 
+    /// <summary>
+    /// The attacks that could not run on some endpoints, why, and what to do about it, by attack and reason. An endpoint
+    /// listed here may hide a hole, whatever <see cref="Findings"/> says. Empty when the scan was cancelled: then any
+    /// endpoint may not have been attacked (<see cref="Complete"/>).
+    /// </summary>
+    public IReadOnlyList<UntestedAttack> NotTested { get; private init; } = [];
+
     /// <summary>The requests the scan sent, and those it could not send or get an answer to.</summary>
     public ScanTraffic Traffic { get; private init; } = new();
 
@@ -66,6 +73,7 @@ public sealed class ScanResult
         string target,
         Mapping.ApiMap map,
         IReadOnlyList<Finding> findings,
+        IReadOnlyList<UntestedAttack> notTested,
         ScanTraffic traffic,
         DateTimeOffset startedAt,
         TimeSpan duration,
@@ -79,6 +87,7 @@ public sealed class ScanResult
             Warnings = map.Warnings,
             PathLines = map.PathLines,
             Findings = findings,
+            NotTested = notTested,
             Traffic = traffic,
             StartedAt = startedAt,
             Duration = duration,

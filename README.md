@@ -36,8 +36,8 @@ feintlane scan --spec http://localhost:5080/openapi/v1.json --target http://loca
 Add a second test user with `--identity "bob=Bearer <token>"` and the scan also tries to read one user's objects as the
 other; add an admin with `--admin "admin=Bearer <token>"` and it tries the admin's endpoints as the ordinary users.
 
-Each finding is printed with the `curl` command that proves it. The command exits with 1 when it finds a hole, so a CI
-job fails on it. Read on:
+Each finding is printed with the `curl` command that proves it, and the report ends with what the scan could not test
+and what to give it so it can. The command exits with 1 when it finds a hole, so a CI job fails on it. Read on:
 
 - [The command](docs/cli.md): every option, exit codes, and a GitHub Actions example.
 - [Attacks](docs/attacks.md): what each attack proves and how to fix the hole.

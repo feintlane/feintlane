@@ -96,6 +96,11 @@
     {
       "attack": "FA101",
       "method": "GET",
+      "path": "/folders/{folderId}/drafts/{draftId}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
       "path": "/folders/{folderId}/files/{fileId}/history"
     },
     {
@@ -147,6 +152,11 @@
       "attack": "FA101",
       "method": "GET",
       "path": "/tickets/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/vouchers/{id}"
     },
     {
       "attack": "FA101",

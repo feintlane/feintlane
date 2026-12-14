@@ -8,7 +8,7 @@ namespace Feintlane.Tests.Probes;
 public sealed class OtherUsersObjectProbeTests : IDisposable
 {
     // The sample API's lists in front of the first id of an endpoint that reads one object; /articles is shared.
-    private const int Lists = 16;
+    private const int Lists = 17;
 
     private readonly VulnApiHost api = new();
 

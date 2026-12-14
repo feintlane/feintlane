@@ -37,6 +37,10 @@ request of an endpoint is sent once per identity and shared by every attack that
 Feintlane cannot make an expired token without your API's key, so FA203 runs only when you give one. Endpoints that
 change data are attacked only when you allow it.
 
+The report says which attacks could not run where, and what to give so they do: a second user, an admin, an expired
+token, a bigger budget. A clean report is only as good as that list is short; see
+[reports.md](reports.md#what-a-scan-could-not-test).
+
 ## FA101
 
 **A user can read another user's object.** The API lists an object for one user and not for the other, yet the other
