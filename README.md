@@ -19,8 +19,9 @@ tries what attackers try: reading another user's data by changing an id, calling
 sending fields the API should not accept, leaving the token out, sending what the schema forbids. Each finding comes with
 the exact request that proves it, so you can run it again yourself.
 
-> **Status: pre-release.** Feintlane scans for missing and forged tokens, for misconfiguration and, with two test
-> users, for one user reading another's objects. More authorization attacks, what it is for, come next. See the [roadmap](#roadmap).
+> **Status: pre-release.** Feintlane scans for missing and forged tokens, for misconfiguration and, given two test
+> users and an admin, for users who read each other's objects or call the admin's endpoints. More authorization attacks,
+> what it is for, come next. See the [roadmap](#roadmap).
 
 ## Quick start
 
@@ -33,7 +34,7 @@ feintlane scan --spec http://localhost:5080/openapi/v1.json --target http://loca
 ```
 
 Add a second test user with `--identity "bob=Bearer <token>"` and the scan also tries to read one user's objects as the
-other.
+other; add an admin with `--admin "admin=Bearer <token>"` and it tries the admin's endpoints as the ordinary users.
 
 Each finding is printed with the `curl` command that proves it. The command exits with 1 when it finds a hole, so a CI
 job fails on it. Read on:

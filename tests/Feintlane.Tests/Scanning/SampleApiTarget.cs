@@ -12,7 +12,9 @@ internal static class SampleApiTarget
         Document = document,
         Target = "http://localhost",
         Auth = api.Auth(),
-        Identities = [.. api.OtherIdentities()]
+        Identities = api.OtherIdentities(),
+        Admin = api.Admin(),
+        AdminOnly = [VulnApiHost.AdminOnly]
     };
 
     public static Task<ScanResult> ScanAsync(VulnApiHost api, ScanOptions options, HttpMessageHandler? handler = null, CancellationToken cancellationToken = default) =>

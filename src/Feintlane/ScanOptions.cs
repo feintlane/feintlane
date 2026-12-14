@@ -44,6 +44,18 @@ public sealed record ScanOptions
     public IReadOnlyList<string> Identities { get; init; } = [];
 
     /// <summary>
+    /// An admin, as <c>&lt;name&gt;=&lt;credential&gt;</c>, to test whether the ordinary users of <see cref="Auth"/> and
+    /// <see cref="Identities"/> can call the admin's endpoints. Left out, no endpoint is tested for that.
+    /// </summary>
+    public string? Admin { get; init; }
+
+    /// <summary>
+    /// Paths only an admin may call, as the document writes them, with <c>*</c> for anything, such as <c>/reports/*</c>.
+    /// Give them for admin endpoints whose path has no <c>admin</c> segment; those that have one are found without it.
+    /// </summary>
+    public IReadOnlyList<string> AdminOnly { get; init; } = [];
+
+    /// <summary>
     /// <see cref="SafetyMode.Safe"/> by default. <see cref="SafetyMode.Full"/> also sends methods that change or delete
     /// data: use it only on a copy of the API you can throw away.
     /// </summary>

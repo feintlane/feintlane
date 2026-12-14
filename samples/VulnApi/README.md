@@ -13,17 +13,18 @@ dotnet run --project samples/VulnApi
 ```
 
 It answers on `http://127.0.0.1:5080` (set `Port` to change it) and serves its OpenAPI document at
-`/openapi/v1.json`. On start it prints the tokens for this run, one for each of two users and an expired one, and the
-`feintlane scan` command that uses them:
+`/openapi/v1.json`. On start it prints the tokens for this run, one for each of two users, one for an admin and an expired
+one, and the `feintlane scan` command that uses them:
 
 ```bash
 feintlane scan --spec http://127.0.0.1:5080/openapi/v1.json --target http://127.0.0.1:5080 \
-  --auth "Bearer <alice's token>" --identity "bob=Bearer <bob's token>" --identity "expired=Bearer <expired token>"
+  --auth "Bearer <alice's token>" --identity "bob=Bearer <bob's token>" --identity "expired=Bearer <expired token>" \
+  --admin "admin=Bearer <the admin's token>" --admin-only "/operations/*"
 ```
 
 The scan must report every finding in [expected-findings.json](expected-findings.json) and nothing else. Scripts can
-pass `--TokenFile <path>` to get the tokens as `FEINTLANE_AUTH=...`, `FEINTLANE_BOB_TOKEN=...` and
-`FEINTLANE_EXPIRED_TOKEN=...` lines.
+pass `--TokenFile <path>` to get the tokens as `FEINTLANE_AUTH=...`, `FEINTLANE_BOB_TOKEN=...`,
+`FEINTLANE_ADMIN_TOKEN=...` and `FEINTLANE_EXPIRED_TOKEN=...` lines.
 
 ## The holes
 
@@ -45,6 +46,7 @@ else.
 | --- | --- | --- |
 | Object level authorization (API1) | [AuthorizationEndpoints.cs](AuthorizationEndpoints.cs) | Any signed-in user opens any letter by its id |
 | Authentication (API2) | [AuthenticationEndpoints.cs](AuthenticationEndpoints.cs) | A documented token that is never checked; a signature that is never verified; an expiry that is never read; `alg: none` accepted |
+| Function level authorization (API5) | [AdminEndpoints.cs](AdminEndpoints.cs) | Admin endpoints that check who calls but not whether they are an admin: a list, one item of a list that is checked, and one whose path does not say it is an admin's |
 | Misconfiguration (API8) | [MisconfigurationEndpoints.cs](MisconfigurationEndpoints.cs) | Any origin allowed with credentials; no security headers; a stack trace in an error response; `TRACE` echoing the request |
 
 Each hole is one mistake and nothing else, so one attack finds it. An endpoint that checks no token at all is one

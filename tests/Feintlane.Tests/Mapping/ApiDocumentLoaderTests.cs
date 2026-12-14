@@ -24,7 +24,7 @@ public sealed class ApiDocumentLoaderTests(VulnApiHost api) : IClassFixture<Vuln
         var protectedPaths = result.Map.Endpoints.Where(endpoint => endpoint.RequiresCredentials).Select(endpoint => endpoint.Path).Order(StringComparer.Ordinal);
         Assert.Equal(
             [
-                "/addresses", "/badges", "/badges/{id}", "/invoices", "/letters", "/letters/{id}", "/orders", "/parcels", "/parcels/{id}",
+                "/addresses", "/admin/alerts", "/admin/invitations", "/admin/invitations/{id}", "/admin/session", "/admin/users", "/badges", "/badges/{id}", "/invoices", "/letters", "/letters/{id}", "/operations/audit-log", "/operations/usage", "/orders", "/parcels", "/parcels/{id}",
                 "/payment-methods", "/profile", "/recipes", "/recipes/{id}", "/surveys", "/surveys/{id}", "/tickets", "/tickets/{id}", "/wish-lists"
             ],
             protectedPaths);

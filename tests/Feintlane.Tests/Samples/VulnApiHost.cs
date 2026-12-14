@@ -8,6 +8,9 @@ namespace Feintlane.Tests.Samples;
 /// <summary>The sample API running in-process, with the tokens a test needs. Tokens are made here, never stored.</summary>
 public sealed class VulnApiHost : IDisposable
 {
+    /// <summary>The admin endpoints whose path does not say so, as <c>--admin-only</c> takes them.</summary>
+    public const string AdminOnly = "/operations/*";
+
     private readonly WebApplicationFactory<BearerTokens> factory = new();
 
     /// <summary>A handler that sends requests straight to the in-process app, with no port and no network.</summary>
@@ -25,6 +28,9 @@ public sealed class VulnApiHost : IDisposable
     /// <summary>The other identities a full scan needs, as <c>--identity</c> takes them: a second user and an expired token.</summary>
     public IReadOnlyList<string> OtherIdentities() =>
         [$"bob=Bearer {Token("bob", TimeSpan.FromHours(1))}", $"expired=Bearer {Token("alice", TimeSpan.FromHours(-1))}"];
+
+    /// <summary>The admin, as <c>--admin</c> takes it.</summary>
+    public string Admin() => $"admin=Bearer {Token("admin", TimeSpan.FromHours(1))}";
 
     /// <summary>Every method and route the app answers, such as <c>GET /reports/{id}</c>.</summary>
     public IReadOnlySet<string> Endpoints() =>

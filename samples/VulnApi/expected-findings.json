@@ -27,6 +27,21 @@
       "path": "/payment-methods"
     },
     {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/admin/invitations/{id}"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/admin/users"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/operations/usage"
+    },
+    {
       "attack": "FA801",
       "method": "GET",
       "path": "/partners/catalog"
@@ -97,6 +112,31 @@
       "attack": "FA204",
       "method": "GET",
       "path": "/orders"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/admin/alerts"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/admin/invitations"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/admin/session"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/admin/sign-in-options"
+    },
+    {
+      "attack": "FA501",
+      "method": "GET",
+      "path": "/operations/audit-log"
     },
     {
       "attack": "FA801",

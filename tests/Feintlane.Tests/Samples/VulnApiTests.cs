@@ -126,6 +126,31 @@ public sealed class VulnApiTests(VulnApiHost api) : IClassFixture<VulnApiHost>
     }
 
     [Theory]
+    [InlineData("/admin/users", true)]
+    [InlineData("/admin/invitations", false)]
+    [InlineData("/admin/invitations/401", true)]
+    [InlineData("/operations/usage", true)]
+    [InlineData("/operations/audit-log", false)]
+    public async Task Only_the_admin_endpoints_that_check_no_role_answer_an_ordinary_user(string path, bool open)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Get(path, token: null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Get(path, api.Token("admin", Hour))).StatusCode);
+        Assert.Equal(open ? HttpStatusCode.OK : HttpStatusCode.Forbidden, (await Get(path, api.Token("alice", Hour))).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_other_admin_endpoints_give_an_ordinary_user_nothing_of_the_admins()
+    {
+        async Task<string> Body(string path, string? token) => await (await Get(path, token)).Content.ReadAsStringAsync();
+        var (admin, alice) = (api.Token("admin", Hour), api.Token("alice", Hour));
+
+        Assert.Contains("\"items\":[]", await Body("/admin/alerts", admin), StringComparison.Ordinal);
+        Assert.Contains("admin", await Body("/admin/session", admin), StringComparison.Ordinal);
+        Assert.DoesNotContain("admin", await Body("/admin/session", alice), StringComparison.Ordinal);
+        Assert.Equal(await Body("/admin/sign-in-options", admin), await Body("/admin/sign-in-options", token: null));
+    }
+
+    [Theory]
     [InlineData("/partners/catalog", true)]
     [InlineData("/catalog", false)]
     public async Task Only_the_partner_catalog_lets_any_origin_read_it_with_credentials(string path, bool open)

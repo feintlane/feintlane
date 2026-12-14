@@ -8,7 +8,7 @@ namespace Feintlane.Tests.Probes;
 public sealed class OtherUsersObjectProbeTests : IDisposable
 {
     // The sample API's list endpoints that have an endpoint to read one item.
-    private const int Lists = 7;
+    private const int Lists = 8;
 
     private readonly VulnApiHost api = new();
 
@@ -38,6 +38,17 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
         var (findings, _) = await ScanAsync((first, 1), (second, 1));
 
         Assert.Equal("GET /letters/{id}", Assert.Single(findings).Endpoint);
+    }
+
+    [Fact]
+    public async Task The_admin_is_not_used_as_the_other_user()
+    {
+        var identities = IdentityParser.Parse(api.Auth(), [], $"support=Bearer {api.Token("support", TimeSpan.FromHours(1))}");
+
+        var (findings, sent) = await SampleApiScan.RunAsync(api, [new OtherUsersObjectProbe()], identities);
+
+        Assert.Empty(findings);
+        Assert.Equal(0, sent);
     }
 
     [Fact]

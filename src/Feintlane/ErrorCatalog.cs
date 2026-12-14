@@ -48,7 +48,7 @@ internal static class ErrorCatalog
 
     public static FeintlaneError IdentityNameInvalid(string identity) => new(
         ErrorCodes.IdentityNameInvalid,
-        $"{identity} has no usable name. Give each identity as <name>=<credential> with --identity, where the name is 1 to 32 letters, digits, '-' or '_', and is not 'anonymous' (Feintlane always scans as anonymous too).");
+        $"{identity} has no usable name. Give each identity as <name>=<credential> with --identity or --admin, where the name is 1 to 32 letters, digits, '-' or '_', and is not 'anonymous' (Feintlane always scans as anonymous too).");
 
     public static FeintlaneError IdentityNameRepeated(string name) => new(
         ErrorCodes.IdentityNameRepeated,
@@ -99,4 +99,21 @@ internal static class ErrorCatalog
         ErrorCodes.TargetUnreachable,
         string.Create(CultureInfo.InvariantCulture,
             $"No request to the target '{target}' got an answer: of {sent} sent, {timedOut} timed out and {failed} failed. Check that the API is running at the URL given with --target and that this machine can reach it; raise --timeout if it is slow."));
+
+    public static FeintlaneError AdminIsOrdinaryUser(string admin, string user) => new(
+        ErrorCodes.AdminIsOrdinaryUser,
+        $"The admin '{admin}' and the identity '{user}' have the same credential. Feintlane looks for what an ordinary user can do that only an admin should, so the two must be different accounts: give --admin an admin's credential, and --auth or --identity an ordinary user's.");
+
+    public static FeintlaneError AdminOnlyInvalid(int position) => new(
+        ErrorCodes.AdminOnlyInvalid,
+        string.Create(CultureInfo.InvariantCulture,
+            $"The --admin-only pattern {position} is not a path. Give a path as the OpenAPI document writes it, starting with '/', where '*' stands for anything, such as '/reports/*' or '/users/{{id}}/roles'."));
+
+    public static FeintlaneError AdminOnlyWithoutAdmin() => new(
+        ErrorCodes.AdminOnlyWithoutAdmin,
+        "--admin-only names endpoints only an admin may call, but no admin is given, so they cannot be tested. Give one with --admin <name>=<credential>, or leave --admin-only out.");
+
+    public static FeintlaneError AdminOnlyMatchesNothing(string pattern) => new(
+        ErrorCodes.AdminOnlyMatchesNothing,
+        $"The --admin-only pattern '{pattern}' matches no endpoint in the OpenAPI document, so what it was meant for would go untested. Write the path as the document does, without the base path of its server; '*' stands for anything.");
 }

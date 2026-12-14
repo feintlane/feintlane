@@ -53,6 +53,35 @@ public sealed class FeintlaneScannerTests : IDisposable
         Assert.Equal(0, counter.Requests);
     }
 
+    [Theory]
+    [InlineData(true, "operations/*", ErrorCodes.AdminOnlyInvalid)]
+    [InlineData(true, "", ErrorCodes.AdminOnlyInvalid)]
+    [InlineData(false, "/operations/*", ErrorCodes.AdminOnlyWithoutAdmin)]
+    public async Task Admin_only_paths_that_cannot_be_tested_throw_before_any_request(bool admin, string pattern, string code)
+    {
+        using var counter = new CountingHandler(api.CreateHandler());
+        var options = SampleApiTarget.Options(api) with { Admin = admin ? api.Admin() : null, AdminOnly = [pattern] };
+
+        var error = await Assert.ThrowsAsync<FeintlaneException>(() => SampleApiTarget.ScanAsync(api, options, counter));
+
+        Assert.Equal(code, error.Error.Code);
+        Assert.Equal(0, counter.Requests);
+    }
+
+    [Fact]
+    public async Task An_admin_only_path_the_document_does_not_have_fails_the_scan_before_any_attack()
+    {
+        using var counter = new CountingHandler(api.CreateHandler());
+        var options = SampleApiTarget.Options(api) with { AdminOnly = [VulnApiHost.AdminOnly, "/operation/*"] };
+
+        var result = await SampleApiTarget.ScanAsync(api, options, counter);
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(ErrorCodes.AdminOnlyMatchesNothing, error.Code);
+        Assert.Contains("'/operation/*'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(1, counter.Requests);
+    }
+
     [Fact]
     public async Task A_budget_out_of_range_throws_before_any_request()
     {

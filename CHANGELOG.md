@@ -7,6 +7,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Added
 
 - `FA101`, a user can read another user's object (broken object level authorization, API1): with two users, Feintlane takes ids from each one's lists and asks for them as the other. It reports an endpoint only when both users read each other's object, with the answer its owner gets, and a request without credentials is refused. See [docs/attacks.md](docs/attacks.md#fa101).
+- `FA501`, an ordinary user can call an admin endpoint (broken function level authorization, API5): with an admin given with `--admin <name>=<credential>`, Feintlane calls the admin's endpoints as the ordinary users and reports those that give one the admin's answer. Endpoints with `admin` in their path are tested without asking; name others with `--admin-only "/reports/*"`. See [docs/attacks.md](docs/attacks.md#fa501).
+- For code: `ScanOptions.Admin` and `ScanOptions.AdminOnly`.
 
 ### Fixed
 

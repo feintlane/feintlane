@@ -25,4 +25,8 @@ internal static class ErrorCodes
     public const string DocumentDownloadTimedOut = "FL1020";
     public const string DocumentUnreachable = "FL1021";
     public const string TargetUnreachable = "FL1022";
+    public const string AdminIsOrdinaryUser = "FL1023";
+    public const string AdminOnlyInvalid = "FL1024";
+    public const string AdminOnlyWithoutAdmin = "FL1025";
+    public const string AdminOnlyMatchesNothing = "FL1026";
 }

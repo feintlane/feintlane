@@ -24,12 +24,12 @@ internal static class SampleApiScan
             TimeProvider.System,
             NullLogger.Instance);
 
-        var context = new ProbeContext(result.Map, identities, engine, TimeProvider.System);
+        var context = new ProbeContext(result.Map, identities, AdminEndpoints.Create([VulnApiHost.AdminOnly]), engine, TimeProvider.System);
         var run = await new ProbeRunner(probes).RunAsync(context, CancellationToken.None);
         return (run.Findings, engine.RequestsSent);
     }
 
-    /// <summary>A user as the default identity, another as <c>bob</c>, and an expired token as <c>expired</c>.</summary>
+    /// <summary>A user as the default identity, another as <c>bob</c>, an admin, and an expired token as <c>expired</c>.</summary>
     public static IReadOnlyList<Identity> Identities(VulnApiHost api) =>
-        IdentityParser.Parse(api.Auth(), [.. api.OtherIdentities()]);
+        IdentityParser.Parse(api.Auth(), api.OtherIdentities(), api.Admin());
 }

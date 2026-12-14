@@ -15,6 +15,7 @@ endpoint with the hole and leave the endpoint without it alone.
 | [FA202](#fa202) | API2 Broken Authentication | Critical | The endpoint accepts a token whose signature is not valid. |
 | [FA203](#fa203) | API2 Broken Authentication | High | The endpoint accepts an expired token. |
 | [FA204](#fa204) | API2 Broken Authentication | Critical | The endpoint accepts an unsigned token (alg none). |
+| [FA501](#fa501) | API5 Broken Function Level Authorization | High | An ordinary user can call an admin endpoint. |
 | [FA801](#fa801) | API8 Security Misconfiguration | Medium | Any website can read the response with the visitor's credentials (CORS). |
 | [FA802](#fa802) | API8 Security Misconfiguration | Low | The response lacks security headers. |
 | [FA803](#fa803) | API8 Security Misconfiguration | Low | An error response shows a stack trace. |
@@ -30,6 +31,7 @@ request of an endpoint is sent once per identity and shared by every attack that
 | Nothing (anonymous) | FA201, FA801, FA802, FA803, FA804 |
 | A valid JSON Web Token (`--auth "Bearer <token>"`) | FA202 and FA204 too |
 | A second user, with objects of their own (`--identity "bob=Bearer <token>"`) | FA101 too |
+| An admin besides the ordinary user (`--admin "admin=Bearer <token>"`) | FA501 too |
 | An expired JSON Web Token as one more identity (`--identity "expired=Bearer <token>"`) | FA203 too |
 
 Feintlane cannot make an expired token without your API's key, so FA203 runs only when you give one. Endpoints that
@@ -103,6 +105,30 @@ with any claims.
 Runs on endpoints that refuse a request without credentials and accept your token.
 
 Fix: accept only the algorithms you sign with, and never `none` in any spelling.
+
+## FA501
+
+**An ordinary user can call an admin endpoint.** The endpoint is meant for admins, yet an ordinary user gets the same
+answer from it as the admin. This is what happens when an endpoint checks that the caller is signed in, but not what they
+are allowed to do; often the button is hidden in the user interface and nothing else protects it.
+
+Nothing in an OpenAPI document says which endpoints are for admins, so Feintlane does not guess:
+
+- An endpoint with a path segment `admin`, such as `/admin/users`, is one.
+- Name the others with `--admin-only`, such as `--admin-only "/reports/*"`.
+
+It reports an endpoint only when all of this holds:
+
+1. The admin gets a 2xx answer.
+2. The same request without credentials is refused, so the endpoint is not public.
+3. An ordinary user gets exactly the admin's answer. Their own data, or an empty list instead of a refusal, is not a
+   finding.
+
+For an endpoint that reads one object, such as `/admin/users/{id}`, Feintlane takes an id from the list in front of it as
+the admin sees it. Runs on `GET` endpoints, when you give an admin and at least one ordinary user (`--auth` or
+`--identity`). An answer that changes on every read never equals the admin's, so a hole there is missed.
+
+Fix: check the role on the server, on the endpoint itself or on the whole group of admin endpoints, and refuse by default.
 
 ## FA801
 
