@@ -9,6 +9,11 @@
     {
       "attack": "FA101",
       "method": "GET",
+      "path": "/folders/{folderId}/files/{fileId}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
       "path": "/letters/{id}"
     },
     {
@@ -76,12 +81,32 @@
     {
       "attack": "FA101",
       "method": "GET",
+      "path": "/articles/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
       "path": "/badges/{id}"
     },
     {
       "attack": "FA101",
       "method": "GET",
       "path": "/dashboards/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/folders/{folderId}/files/{fileId}/history"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/folders/{folderId}/notes/{noteId}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/folders/{folderId}/seals/{sealId}"
     },
     {
       "attack": "FA101",
@@ -112,6 +137,11 @@
       "attack": "FA101",
       "method": "GET",
       "path": "/surveys/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/teams/{teamId}/docs/{docId}"
     },
     {
       "attack": "FA101",

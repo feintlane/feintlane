@@ -7,8 +7,8 @@ namespace Feintlane.Tests.Probes;
 
 public sealed class OtherUsersObjectProbeTests : IDisposable
 {
-    // The sample API's list endpoints that have an endpoint to read one item.
-    private const int Lists = 14;
+    // The sample API's lists in front of the first id of an endpoint that reads one object; /articles is shared.
+    private const int Lists = 16;
 
     private readonly VulnApiHost api = new();
 
@@ -91,7 +91,7 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
     {
         var (findings, _) = await ScanAsync(("alice", 1), ("alice", 2), ("bob", 1));
 
-        Assert.Equal(["GET /claims/{id}", "GET /letters/{id}", "GET /statements/{id}"], Endpoints(findings));
+        Assert.Equal(["GET /claims/{id}", "GET /folders/{folderId}/files/{fileId}", "GET /letters/{id}", "GET /statements/{id}"], Endpoints(findings));
     }
 
     [Fact]
@@ -104,6 +104,42 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
         Assert.Equal("user1", finding.Identity);
         Assert.Contains("/letters/101", finding.Proof.Curl, StringComparison.Ordinal);
         Assert.Contains("answered 401", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_nested_object_is_read_through_the_lists_of_its_parents()
+    {
+        var (findings, _) = await ScanAsync(("alice", 1), ("bob", 1));
+
+        var files = Assert.Single(findings, finding => finding.Endpoint == "GET /folders/{folderId}/files/{fileId}");
+        Assert.Contains("/folders/11/files/1101", files.Proof.Curl, StringComparison.Ordinal);
+        Assert.StartsWith("GET /folders lists the parent of this object for 'user0' and not for 'user1'", files.Evidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("GET /folders/{folderId}/notes/{noteId}", Endpoints(findings));
+        Assert.DoesNotContain("GET /folders/{folderId}/files/{fileId}/history", Endpoints(findings));
+
+        // Answers that differ in nothing but the folder's id and the seal's.
+        Assert.DoesNotContain("GET /folders/{folderId}/seals/{sealId}", Endpoints(findings));
+    }
+
+    [Fact]
+    public async Task Objects_under_a_parent_both_users_share_are_nobodys_own()
+    {
+        var (findings, _) = await ScanAsync(("alice", 1), ("bob", 1));
+
+        Assert.DoesNotContain("GET /teams/{teamId}/docs/{docId}", Endpoints(findings));
+    }
+
+    [Fact]
+    public async Task An_endpoint_given_as_shared_is_left_out_and_reported_without_it()
+    {
+        var identities = IdentityParser.Parse(api.Auth(), api.OtherIdentities());
+
+        var (withShared, _) = await SampleApiScan.RunAsync(api, [new OtherUsersObjectProbe()], identities);
+        var (withoutShared, _) = await SampleApiScan.RunAsync(api, [new OtherUsersObjectProbe()], identities, shared: []);
+
+        Assert.DoesNotContain("GET /articles/{id}", Endpoints(withShared));
+        Assert.Contains("GET /articles/{id}", Endpoints(withoutShared));
+        Assert.Equal(Endpoints(withShared), Endpoints(withoutShared.Where(finding => finding.Endpoint != "GET /articles/{id}")));
     }
 
     [Theory]
@@ -165,6 +201,26 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
         Assert.Equal(list, item?.List.Path);
         if (item is not null)
             Assert.Equal(path.Replace("{id}", "a%2Fb", StringComparison.Ordinal), item.Read("a/b").PathAndQuery);
+    }
+
+    [Theory]
+    [InlineData("/projects/{projectId}/issues/{issueId}", 3, "/projects,/projects/{id}/issues", "/projects/a%2Fb/issues/c")]
+    [InlineData("/projects/{projectId}/issues/{issueId}/comments", 3, "/projects,/projects/{id}/issues", "/projects/a%2Fb/issues/c/comments")]
+    [InlineData("/projects/{projectId}/issues/{issueId}", 1, null, null)]
+    [InlineData("/projects/{projectId}/boards/{boardId}", 3, null, null)]
+    [InlineData("/projects/{projectId}/issues/{issueId}/notes/{noteId}/edits/{editId}", 3, null, null)]
+    public void A_nested_item_endpoint_has_a_list_for_each_id(string path, int maxLevels, string? lists, string? read)
+    {
+        var endpoints = new[] { "/projects", "/projects/{id}/issues", "/projects/{id}/issues/{issueId}/notes", "/projects/{a}/issues/{b}/notes/{c}/edits" }.Select(Get);
+        var endpoint = Get(path);
+        var map = new ApiMap { Title = "Projects", SpecificationVersion = "3.1", BasePath = "", Warnings = [], Endpoints = [.. endpoints, endpoint] };
+
+        var item = ItemEndpoint.Of(map, endpoint, maxLevels);
+
+        Assert.Equal(lists, item is null ? null : string.Join(',', item.Levels.Select(level => level.List.Path)));
+        Assert.Equal(read, item?.Read("a/b", "c").PathAndQuery);
+        if (item is not null)
+            Assert.Equal("/projects/x/issues", item.ListRequest(1, ["x", "y"]).PathAndQuery);
     }
 
     public void Dispose() => api.Dispose();

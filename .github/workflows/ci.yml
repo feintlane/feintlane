@@ -102,11 +102,11 @@ jobs:
           while IFS='=' read -r name value; do export "$name=$value"; done < "$tokens"
 
           # FEINTLANE_AUTH comes from the environment; 'bob' is the second user, 'expired' holds the expired token,
-          # and the paths under /operations are for the admin only.
+          # the paths under /operations are for the admin only, and every user may read every article.
           set +e
           ./tool/feintlane scan --spec http://127.0.0.1:5080/openapi/v1.json --target http://127.0.0.1:5080 \
             --identity "bob=$FEINTLANE_BOB_TOKEN" --identity "expired=$FEINTLANE_EXPIRED_TOKEN" \
-            --admin "admin=$FEINTLANE_ADMIN_TOKEN" --admin-only "/operations/*" \
+            --admin "admin=$FEINTLANE_ADMIN_TOKEN" --admin-only "/operations/*" --shared "/articles/*" \
             --json "$RUNNER_TEMP/report.json" --sarif "$RUNNER_TEMP/report.sarif"
           code=$?
           set -e

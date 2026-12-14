@@ -54,8 +54,8 @@ public sealed class FeintlaneScannerTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true, "operations/*", ErrorCodes.AdminOnlyInvalid)]
-    [InlineData(true, "", ErrorCodes.AdminOnlyInvalid)]
+    [InlineData(true, "operations/*", ErrorCodes.PathPatternInvalid)]
+    [InlineData(true, "", ErrorCodes.PathPatternInvalid)]
     [InlineData(false, "/operations/*", ErrorCodes.AdminOnlyWithoutAdmin)]
     public async Task Admin_only_paths_that_cannot_be_tested_throw_before_any_request(bool admin, string pattern, string code)
     {
@@ -77,9 +77,49 @@ public sealed class FeintlaneScannerTests : IDisposable
         var result = await SampleApiTarget.ScanAsync(api, options, counter);
 
         var error = Assert.Single(result.Errors);
-        Assert.Equal(ErrorCodes.AdminOnlyMatchesNothing, error.Code);
-        Assert.Contains("'/operation/*'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCodes.PathPatternMatchesNothing, error.Code);
+        Assert.Contains("--admin-only pattern '/operation/*'", error.Message, StringComparison.Ordinal);
         Assert.Equal(1, counter.Requests);
+    }
+
+    [Fact]
+    public async Task A_shared_path_that_is_not_one_throws_before_any_request_and_names_its_option()
+    {
+        using var counter = new CountingHandler(api.CreateHandler());
+        var options = SampleApiTarget.Options(api) with { Shared = [VulnApiHost.Shared, "articles"] };
+
+        var error = await Assert.ThrowsAsync<FeintlaneException>(() => SampleApiTarget.ScanAsync(api, options, counter));
+
+        Assert.Equal(ErrorCodes.PathPatternInvalid, error.Error.Code);
+        Assert.Contains("--shared pattern 2", error.Error.Message, StringComparison.Ordinal);
+        Assert.Equal(0, counter.Requests);
+    }
+
+    [Fact]
+    public async Task A_shared_path_the_document_does_not_have_fails_the_scan_before_any_attack()
+    {
+        using var counter = new CountingHandler(api.CreateHandler());
+        var options = SampleApiTarget.Options(api) with { Shared = ["/article/*"] };
+
+        var result = await SampleApiTarget.ScanAsync(api, options, counter);
+
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(ErrorCodes.PathPatternMatchesNothing, error.Code);
+        Assert.Contains("--shared pattern '/article/*'", error.Message, StringComparison.Ordinal);
+        Assert.Equal(1, counter.Requests);
+    }
+
+    [Fact]
+    public async Task A_list_under_a_parent_is_asked_for_once_however_many_endpoints_read_from_it()
+    {
+        using var recorder = new RecordingHandler(api.CreateHandler());
+        var alice = SampleApiTarget.Options(api).Auth;
+
+        await SampleApiTarget.ScanAsync(api, SampleApiTarget.Options(api), recorder);
+
+        // Once as the list under folder 11 for its file and the file's history, once as the object FA101 reads for
+        // GET /folders/{folderId}/files itself: that read is an attack step of its own, never shared.
+        Assert.Equal(2, recorder.Requests.Count(request => request.Path == "/folders/11/files" && request.Authorization == alice));
     }
 
     [Fact]

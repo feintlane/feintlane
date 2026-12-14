@@ -19,7 +19,8 @@ one, and the `feintlane scan` command that uses them:
 ```bash
 feintlane scan --spec http://127.0.0.1:5080/openapi/v1.json --target http://127.0.0.1:5080 \
   --auth "Bearer <alice's token>" --identity "bob=Bearer <bob's token>" --identity "expired=Bearer <expired token>" \
-  --admin "admin=Bearer <the admin's token>" --admin-only "/operations/*"
+  --admin "admin=Bearer <the admin's token>" --admin-only "/operations/*" \
+  --shared "/articles/*"
 ```
 
 The scan must report every finding in [expected-findings.json](expected-findings.json) and nothing else. Scripts can
@@ -47,6 +48,7 @@ else.
 | Object level authorization (API1) | [AuthorizationEndpoints.cs](AuthorizationEndpoints.cs) | Any signed-in user opens any letter by its id; customers open each other's claims, but not support's; statements open to anyone, with a trace id that changes on every answer |
 | Authentication (API2) | [AuthenticationEndpoints.cs](AuthenticationEndpoints.cs) | A documented token that is never checked; a signature that is never verified; an expiry that is never read; `alg: none` accepted |
 | Function level authorization (API5) | [AdminEndpoints.cs](AdminEndpoints.cs) | Admin endpoints that check who calls but not whether they are an admin: a list, one item of a list that is checked, and one whose path does not say it is an admin's |
+| Objects inside others (API1) | [NestedEndpoints.cs](NestedEndpoints.cs) | Any signed-in user opens any file by its folder's id and its own, though the folder's list of files is checked |
 | Misconfiguration (API8) | [MisconfigurationEndpoints.cs](MisconfigurationEndpoints.cs) | Any origin allowed with credentials; no security headers; a stack trace in an error response; `TRACE` echoing the request |
 
 Each hole is one mistake and nothing else, so one attack finds it. An endpoint that checks no token at all is one

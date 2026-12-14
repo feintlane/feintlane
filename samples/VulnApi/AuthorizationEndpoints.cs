@@ -55,6 +55,13 @@ internal static class AuthorizationEndpoints
             Found(OwnedItems.Find(id) is { } item && (item.Owner == Subject(user) || Subject(user) == SampleUsers.Support) ? item : null))
             .RequireBearerToken();
 
+        app.MapGet("/articles", Mine).RequireBearerToken();
+
+        // Every signed-in user reads every article on purpose, though each user's list shows only the ones they wrote. From
+        // outside it looks like a hole; a scan learns otherwise from --shared "/articles/*".
+        // FEINT-SAFE: FA101 GET /articles/{id}
+        app.MapGet("/articles/{id}", (string id) => Found(OwnedItems.Find(id))).RequireBearerToken();
+
         app.MapGet("/claims", Mine).RequireBearerToken();
 
         // Customers open each other's claims; the support team's own claims are closed to customers. Only a scan that

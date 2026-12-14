@@ -42,17 +42,18 @@ internal static class AnswerComparer
 
     /// <summary>
     /// Whether <paramref name="left"/> and <paramref name="right"/> are whole answers with the same status and the same body,
-    /// leaving out only the <paramref name="ignored"/> fields. With ids, a value equal to <paramref name="leftId"/> on the left
-    /// counts as equal to one equal to <paramref name="rightId"/> on the right: the way to see that two answers differ in
-    /// nothing but the id they were asked for.
+    /// leaving out only the <paramref name="ignored"/> fields. With ids, a value equal to one of <paramref name="leftIds"/> on
+    /// the left counts as equal to the value at the same place equal to the id at the same position of
+    /// <paramref name="rightIds"/>: the way to see that two answers differ in nothing but the ids they were asked for.
     /// </summary>
-    public static bool Same(HttpExchange left, HttpExchange right, IReadOnlySet<string>? ignored = null, string? leftId = null, string? rightId = null)
+    public static bool Same(
+        HttpExchange left, HttpExchange right, IReadOnlySet<string>? ignored = null, IReadOnlyList<string>? leftIds = null, IReadOnlyList<string>? rightIds = null)
     {
         ignored ??= NoFields;
         if (!left.IsWhole() || !right.IsWhole() || left.StatusCode != right.StatusCode)
             return false;
 
-        if (ignored.Count == 0 && leftId is null)
+        if (ignored.Count == 0 && leftIds is null)
             return left.ResponseBody.Span.SequenceEqual(right.ResponseBody.Span);
 
         using var one = Parse(left);
@@ -61,12 +62,12 @@ internal static class AnswerComparer
         {
             // Text that is not JSON has no fields to leave out. Replacing the id wherever it appears may replace more than
             // the id, which can only make the answers look more alike, and so report less.
-            return ignored.Count == 0 && leftId is not null && rightId is not null
-                && Text(left).Replace(leftId, IdPlaceholder, StringComparison.Ordinal) == Text(right).Replace(rightId, IdPlaceholder, StringComparison.Ordinal);
+            return ignored.Count == 0 && leftIds is not null && rightIds is not null && leftIds.Count == rightIds.Count
+                && WithoutIds(Text(left), leftIds) == WithoutIds(Text(right), rightIds);
         }
 
         return Walk(one.RootElement, other.RootElement, string.Empty, (path, first, second) =>
-            ignored.Contains(path) || first.GetRawText() == second.GetRawText() || (IsValue(first, leftId) && IsValue(second, rightId)));
+            ignored.Contains(path) || first.GetRawText() == second.GetRawText() || AreIds(first, second, leftIds, rightIds));
     }
 
     /// <summary>
@@ -116,7 +117,26 @@ internal static class AnswerComparer
         return true;
     }
 
-    private static bool IsValue(JsonElement value, string? id) => id is not null && value.ValueKind switch
+    private static bool AreIds(JsonElement left, JsonElement right, IReadOnlyList<string>? leftIds, IReadOnlyList<string>? rightIds)
+    {
+        if (leftIds is null || rightIds is null)
+            return false;
+
+        for (var index = 0; index < leftIds.Count && index < rightIds.Count; index++)
+        {
+            if (IsValue(left, leftIds[index]) && IsValue(right, rightIds[index]))
+                return true;
+        }
+
+        return false;
+    }
+
+    // The longest id first, so that an id inside a longer one (1 in 1101) does not cut that one in pieces.
+    private static string WithoutIds(string text, IReadOnlyList<string> ids) =>
+        ids.Select((id, index) => (id, index)).OrderByDescending(pair => pair.id.Length)
+            .Aggregate(text, (whole, pair) => whole.Replace(pair.id, $"{IdPlaceholder}{pair.index}", StringComparison.Ordinal));
+
+    private static bool IsValue(JsonElement value, string id) => value.ValueKind switch
     {
         JsonValueKind.String => value.GetString() == id,
         JsonValueKind.Number => value.GetRawText() == id,

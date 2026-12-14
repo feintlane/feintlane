@@ -104,16 +104,16 @@ internal static class ErrorCatalog
         ErrorCodes.AdminIsOrdinaryUser,
         $"The admin '{admin}' and the identity '{user}' have the same credential. Feintlane looks for what an ordinary user can do that only an admin should, so the two must be different accounts: give --admin an admin's credential, and --auth or --identity an ordinary user's.");
 
-    public static FeintlaneError AdminOnlyInvalid(int position) => new(
-        ErrorCodes.AdminOnlyInvalid,
+    public static FeintlaneError PathPatternInvalid(string option, int position) => new(
+        ErrorCodes.PathPatternInvalid,
         string.Create(CultureInfo.InvariantCulture,
-            $"The --admin-only pattern {position} is not a path. Give a path as the OpenAPI document writes it, starting with '/', where '*' stands for anything, such as '/reports/*' or '/users/{{id}}/roles'."));
+            $"The {option} pattern {position} is not a path. Give a path as the OpenAPI document writes it, starting with '/', where '*' stands for anything, such as '/reports/*' or '/users/{{id}}/roles'."));
 
     public static FeintlaneError AdminOnlyWithoutAdmin() => new(
         ErrorCodes.AdminOnlyWithoutAdmin,
         "--admin-only names endpoints only an admin may call, but no admin is given, so they cannot be tested. Give one with --admin <name>=<credential>, or leave --admin-only out.");
 
-    public static FeintlaneError AdminOnlyMatchesNothing(string pattern) => new(
-        ErrorCodes.AdminOnlyMatchesNothing,
-        $"The --admin-only pattern '{pattern}' matches no endpoint in the OpenAPI document, so what it was meant for would go untested. Write the path as the document does, without the base path of its server; '*' stands for anything.");
+    public static FeintlaneError PathPatternMatchesNothing(string option, string pattern) => new(
+        ErrorCodes.PathPatternMatchesNothing,
+        $"The {option} pattern '{pattern}' matches no endpoint in the OpenAPI document, so it would do nothing and what it was meant for would happen without a word. Write the path as the document does, without the base path of its server; '*' stands for anything.");
 }

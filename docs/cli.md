@@ -24,6 +24,7 @@ feintlane scan --spec http://localhost:5080/openapi/v1.json --target http://loca
 | `--identity <name>=<credential>` | none | Add an identity; repeat for more. `bob=Bearer <token>` with a second user's token tests whether one user can read the other's objects; `expired=Bearer <token>` with an expired token tests that expired tokens are refused. |
 | `--admin <name>=<credential>` | none | Add an admin, to test whether the ordinary users of `--auth` and `--identity` can call the admin's endpoints: those with `admin` in their path, and those of `--admin-only`. Give a different account than theirs. |
 | `--admin-only <path>` | none | Name a path only an admin may call when `admin` is not in it, as the document writes it, with `*` for anything: `"/reports/*"`. Repeat for more, and keep the quotes, or your shell may expand the `*`. |
+| `--shared <path>` | none | Name a path every signed-in user may read on purpose, although its list shows each user only their own objects, as the document writes it, with `*` for anything: `"/articles/*"`. The attack that reads another user's object (FA101) leaves it out. Repeat for more. |
 | `--i-own-this-target` | off | Confirm you may test a target that is not this machine or a private network. |
 | `--mode safe\|full` | `safe` | Send methods that change data too (`full`). Only against a copy you can throw away. |
 | `--budget <requests>` | 1000 | Allow more requests for a large API, or fewer for a fragile one. |

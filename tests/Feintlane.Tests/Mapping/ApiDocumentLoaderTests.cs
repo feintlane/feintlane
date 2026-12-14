@@ -24,8 +24,8 @@ public sealed class ApiDocumentLoaderTests(VulnApiHost api) : IClassFixture<Vuln
         var protectedPaths = result.Map.Endpoints.Where(endpoint => endpoint.RequiresCredentials).Select(endpoint => endpoint.Path).Order(StringComparer.Ordinal);
         Assert.Equal(
             [
-                "/addresses", "/admin/alerts", "/admin/invitations", "/admin/invitations/{id}", "/admin/session", "/admin/users", "/badges", "/badges/{id}", "/claims", "/claims/{id}", "/dashboards", "/dashboards/{id}", "/invoices", "/letters", "/letters/{id}", "/memos", "/memos/{id}", "/operations/audit-log", "/operations/usage", "/orders", "/parcels", "/parcels/{id}",
-                "/payment-methods", "/payslips", "/payslips/{id}", "/profile", "/recipes", "/recipes/{id}", "/stamps", "/stamps/{id}", "/statements", "/statements/{id}", "/surveys", "/surveys/{id}", "/tickets", "/tickets/{id}", "/wish-lists"
+                "/addresses", "/admin/alerts", "/admin/invitations", "/admin/invitations/{id}", "/admin/session", "/admin/users", "/articles", "/articles/{id}", "/badges", "/badges/{id}", "/claims", "/claims/{id}", "/dashboards", "/dashboards/{id}", "/folders", "/folders/{folderId}/files", "/folders/{folderId}/files/{fileId}", "/folders/{folderId}/files/{fileId}/history", "/folders/{folderId}/notes", "/folders/{folderId}/notes/{noteId}", "/folders/{folderId}/seals", "/folders/{folderId}/seals/{sealId}", "/invoices", "/letters", "/letters/{id}", "/memos", "/memos/{id}", "/operations/audit-log", "/operations/usage", "/orders", "/parcels", "/parcels/{id}",
+                "/payment-methods", "/payslips", "/payslips/{id}", "/profile", "/recipes", "/recipes/{id}", "/stamps", "/stamps/{id}", "/statements", "/statements/{id}", "/surveys", "/surveys/{id}", "/teams", "/teams/{teamId}/docs", "/teams/{teamId}/docs/{docId}", "/tickets", "/tickets/{id}", "/wish-lists"
             ],
             protectedPaths);
         Assert.All(
