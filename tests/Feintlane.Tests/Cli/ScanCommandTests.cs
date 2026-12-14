@@ -36,7 +36,7 @@ public sealed class ScanCommandTests : IDisposable
     [Fact]
     public async Task The_credential_is_read_from_the_environment_when_auth_is_left_out()
     {
-        var token = $"Bearer {api.Token("alice", TimeSpan.FromHours(1))}";
+        var token = api.Auth();
 
         var run = await RunAsync([.. Scan(), "--fail-on", "critical"], name => name == ScanCommand.AuthVariable ? token : null);
 
@@ -176,7 +176,7 @@ public sealed class ScanCommandTests : IDisposable
         ["scan", "--spec", SampleApiTarget.Document, "--target", "http://localhost", .. more];
 
     private string[] WithTokens() =>
-        ["--auth", $"Bearer {api.Token("alice", TimeSpan.FromHours(1))}", "--identity", $"expired=Bearer {api.Token("alice", TimeSpan.FromHours(-1))}"];
+        ["--auth", api.Auth(), .. api.OtherIdentities().SelectMany(identity => new[] { "--identity", identity })];
 
     private Task<ScanResult> ScanAsync(ScanOptions options, CancellationToken cancellationToken) =>
         FeintlaneScanner.ScanAsync(options, api.CreateHandler(), TimeProvider.System, cancellationToken);

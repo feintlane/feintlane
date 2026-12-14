@@ -18,7 +18,8 @@ internal sealed class BearerTokenFilter(TokenFlaw flaw) : IEndpointFilter
             return Results.Unauthorized();
         }
 
-        http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, subject)], "Bearer"));
+        // Added to the user, not set in its place: the endpoint's ClaimsPrincipal argument was bound before this filter ran.
+        http.User.AddIdentity(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, subject)], "Bearer"));
         return await next(context);
     }
 }

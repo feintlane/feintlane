@@ -19,8 +19,8 @@ tries what attackers try: reading another user's data by changing an id, calling
 sending fields the API should not accept, leaving the token out, sending what the schema forbids. Each finding comes with
 the exact request that proves it, so you can run it again yourself.
 
-> **Status: pre-release.** Feintlane scans for missing and forged tokens and for misconfiguration today; authorization
-> attacks, what it is for, come next. See the [roadmap](#roadmap).
+> **Status: pre-release.** Feintlane scans for missing and forged tokens, for misconfiguration and, with two test
+> users, for one user reading another's objects. More authorization attacks, what it is for, come next. See the [roadmap](#roadmap).
 
 ## Quick start
 
@@ -31,6 +31,9 @@ dotnet tool install --global Feintlane.Cli --prerelease
 export FEINTLANE_AUTH="Bearer <token>"
 feintlane scan --spec http://localhost:5080/openapi/v1.json --target http://localhost:5080 --sarif feintlane.sarif
 ```
+
+Add a second test user with `--identity "bob=Bearer <token>"` and the scan also tries to read one user's objects as the
+other.
 
 Each finding is printed with the `curl` command that proves it. The command exits with 1 when it finds a hole, so a CI
 job fails on it. Read on:
@@ -106,7 +109,7 @@ Feintlane is built in stages. Each stage ships something usable on its own and h
 ```mermaid
 flowchart LR
     foundation["Foundation"]:::done --> engine["Core engine<br/>and first scans"]:::done
-    engine --> authz["Authorization<br/>attacks"]:::planned
+    engine --> authz["Authorization<br/>attacks"]:::now
     authz --> coverage["Wider<br/>coverage"]:::planned
     coverage --> ci["In your tests<br/>and CI"]:::planned
     ci --> agents["AI agents<br/>and MCP"]:::planned
@@ -123,7 +126,7 @@ Green is done, amber is being built, grey is planned.
 | --- | --- | --- |
 | **Foundation** | The project's rules and checks, CI on Linux, Windows and macOS, and a release pipeline that publishes to NuGet without stored keys. | Done |
 | **Core engine and first scans** | `feintlane scan --spec <document> --target <url>`: OpenAPI reading, test identities, the HTTP engine with its scope lock and request budget, findings with `curl` proof, and the first attacks: missing or forged tokens (API2) and misconfiguration such as open CORS, missing security headers, leaked stack traces and `TRACE` (API8). Measured against a deliberately vulnerable sample API in this repository. | Done |
-| **Authorization attacks** | What Feintlane is for: several identities in one scan, ids harvested from real responses and replayed across users and roles, to find broken object-level (API1), function-level (API5) and property-level (API3) authorization. | Planned |
+| **Authorization attacks** | What Feintlane is for: several identities in one scan, ids harvested from real responses and replayed across users and roles, to find broken object-level (API1), function-level (API5) and property-level (API3) authorization. | In progress |
 | **Wider coverage** | Injection and schema-based fuzzing, unrestricted resource consumption (API4), server-side request forgery (API7), undocumented and forgotten endpoints (API9). Detection and false-positive rates published against public vulnerable APIs. | Planned |
 | **In your tests and CI** | `Feintlane.Testing` to scan from an xUnit test through `WebApplicationFactory`, with no port and no network; a GitHub Action; a comparison with the last scan that shows new and fixed findings. | Planned |
 | **AI agents and MCP** | An optional planner that proposes multi-step attacks the catalog cannot, which the engine still runs and judges; an MCP server, so an AI coding assistant can scan, fix and verify a finding in one loop. Bring your own model or none; secrets are masked before anything reaches a model. | Planned |

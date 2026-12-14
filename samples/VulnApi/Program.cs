@@ -33,6 +33,7 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors();
 
 app.MapOpenApi();
+app.MapAuthorizationEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapMisconfigurationEndpoints();
 

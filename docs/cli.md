@@ -21,7 +21,7 @@ feintlane scan --spec http://localhost:5080/openapi/v1.json --target http://loca
 | `--spec <path-or-url>` | (required) | Name the OpenAPI document, in JSON: a file, or the URL the API serves it at. |
 | `--target <url>` | (required) | Name the API's base URL. Every request goes there and nowhere else. |
 | `--auth <credential>` | `FEINTLANE_AUTH`, else none | Give the identity `default` a credential, for the attacks that need a signed-in user. |
-| `--identity <name>=<credential>` | none | Add an identity; repeat for more. `expired=Bearer <token>` with an expired token tests that expired tokens are refused. |
+| `--identity <name>=<credential>` | none | Add an identity; repeat for more. `bob=Bearer <token>` with a second user's token tests whether one user can read the other's objects; `expired=Bearer <token>` with an expired token tests that expired tokens are refused. |
 | `--i-own-this-target` | off | Confirm you may test a target that is not this machine or a private network. |
 | `--mode safe\|full` | `safe` | Send methods that change data too (`full`). Only against a copy you can throw away. |
 | `--budget <requests>` | 1000 | Allow more requests for a large API, or fewer for a fragile one. |
@@ -58,9 +58,11 @@ Scan the API your workflow starts, fail the job on findings, and show them in co
 - name: Scan the API
   env:
     FEINTLANE_AUTH: ${{ secrets.TEST_USER_TOKEN }}
+    SECOND_USER: ${{ secrets.SECOND_TEST_USER_TOKEN }}
   run: |
     dotnet tool install --global Feintlane.Cli --prerelease
-    feintlane scan --spec openapi.json --target http://localhost:5080 --sarif feintlane.sarif
+    feintlane scan --spec openapi.json --target http://localhost:5080 \
+      --identity "bob=$SECOND_USER" --sarif feintlane.sarif
 
 - name: Show findings in code scanning
   if: always()

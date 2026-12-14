@@ -10,6 +10,7 @@ endpoint with the hole and leave the endpoint without it alone.
 
 | Id | Category | Severity | Finding |
 | --- | --- | --- | --- |
+| [FA101](#fa101) | API1 Broken Object Level Authorization | High | A user can read another user's object. |
 | [FA201](#fa201) | API2 Broken Authentication | High | The endpoint answers a request without credentials. |
 | [FA202](#fa202) | API2 Broken Authentication | Critical | The endpoint accepts a token whose signature is not valid. |
 | [FA203](#fa203) | API2 Broken Authentication | High | The endpoint accepts an expired token. |
@@ -28,10 +29,41 @@ request of an endpoint is sent once per identity and shared by every attack that
 | --- | --- |
 | Nothing (anonymous) | FA201, FA801, FA802, FA803, FA804 |
 | A valid JSON Web Token (`--auth "Bearer <token>"`) | FA202 and FA204 too |
+| A second user, with objects of their own (`--identity "bob=Bearer <token>"`) | FA101 too |
 | An expired JSON Web Token as one more identity (`--identity "expired=Bearer <token>"`) | FA203 too |
 
 Feintlane cannot make an expired token without your API's key, so FA203 runs only when you give one. Endpoints that
 change data are attacked only when you allow it.
+
+## FA101
+
+**A user can read another user's object.** The API lists an object for one user and not for the other, yet the other
+user reads it by its id. This is what happens when an endpoint checks that the caller is signed in, but not whose object
+they ask for.
+
+Feintlane takes the ids from the API's own lists: for `GET /orders/{id}` it reads `GET /orders` as both users and picks
+an id that only one of them sees, for each. It reports the endpoint only when all of this holds:
+
+1. Each user reads the other's object and gets exactly the answer its owner gets.
+2. The two objects' answers differ, so the endpoint does not ignore the id.
+3. The same request without credentials is refused, so the object is not public.
+
+Asking both ways keeps an account that may read everyone's objects, such as support, from being reported.
+
+Runs on `GET` endpoints with one id in their path, such as `/orders/{id}` or `/orders/{id}/invoice`, when the document
+also has the list in front of it (`GET /orders`). The list is a JSON array, or an object with one array of objects in it.
+Give two **ordinary** users, each with at least one object of their own: with one user, or with empty lists, FA101 has
+nothing to compare and reports nothing.
+
+Two things to know when reading a report:
+
+- An endpoint that is meant for every signed-in user, while its list shows only the caller's own objects, looks the same
+  from outside and is reported.
+- An answer that changes on every read, for example because it holds the current time, never equals the owner's, so a hole
+  there is missed.
+
+Fix: look the object up by its id **and** the signed-in user, and answer 404 when it is not theirs. Do it in one place,
+such as the query every endpoint uses, so a new endpoint cannot forget it.
 
 ## FA201
 

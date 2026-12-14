@@ -29,7 +29,7 @@ internal static class SampleApiScan
         return (run.Findings, engine.RequestsSent);
     }
 
-    /// <summary>A valid token as the default identity and an expired one as <c>expired</c>.</summary>
+    /// <summary>A user as the default identity, another as <c>bob</c>, and an expired token as <c>expired</c>.</summary>
     public static IReadOnlyList<Identity> Identities(VulnApiHost api) =>
-        IdentityParser.Parse($"Bearer {api.Token("alice", TimeSpan.FromHours(1))}", [$"expired=Bearer {api.Token("alice", TimeSpan.FromHours(-1))}"]);
+        IdentityParser.Parse(api.Auth(), [.. api.OtherIdentities()]);
 }

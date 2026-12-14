@@ -11,8 +11,8 @@ internal static class SampleApiTarget
     {
         Document = document,
         Target = "http://localhost",
-        Auth = $"Bearer {api.Token("alice", TimeSpan.FromHours(1))}",
-        Identities = [$"expired=Bearer {api.Token("alice", TimeSpan.FromHours(-1))}"]
+        Auth = api.Auth(),
+        Identities = [.. api.OtherIdentities()]
     };
 
     public static Task<ScanResult> ScanAsync(VulnApiHost api, ScanOptions options, HttpMessageHandler? handler = null, CancellationToken cancellationToken = default) =>

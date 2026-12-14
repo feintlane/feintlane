@@ -19,6 +19,13 @@ public sealed class VulnApiHost : IDisposable
     public string Token(string subject, TimeSpan lifetime) =>
         factory.Services.GetRequiredService<BearerTokens>().Issue(subject, lifetime);
 
+    /// <summary>The credential of the user <c>alice</c>, as <c>--auth</c> takes it.</summary>
+    public string Auth() => $"Bearer {Token("alice", TimeSpan.FromHours(1))}";
+
+    /// <summary>The other identities a full scan needs, as <c>--identity</c> takes them: a second user and an expired token.</summary>
+    public IReadOnlyList<string> OtherIdentities() =>
+        [$"bob=Bearer {Token("bob", TimeSpan.FromHours(1))}", $"expired=Bearer {Token("alice", TimeSpan.FromHours(-1))}"];
+
     /// <summary>Every method and route the app answers, such as <c>GET /reports/{id}</c>.</summary>
     public IReadOnlySet<string> Endpoints() =>
         factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
