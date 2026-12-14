@@ -38,6 +38,7 @@ app.MapNestedEndpoints();
 app.MapAdminEndpoints();
 app.MapAuthenticationEndpoints();
 app.MapMisconfigurationEndpoints();
+app.MapWriteEndpoints();
 
 app.Lifetime.ApplicationStarted.Register(() => SampleTokens.Announce(app, port));
 

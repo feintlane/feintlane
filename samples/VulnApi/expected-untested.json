@@ -1,0 +1,170 @@
+{
+  "description": "Written from a scan of this API by NotTestedTests, with the identities and options in README.md. Run the tests with FEINTLANE_WRITE_EXPECTED=1 to write it, and read the diff: every entry is an attack that could not run on those endpoints, and why.",
+  "notTested": [
+    {
+      "attack": "FA101",
+      "reason": "no-list",
+      "endpoints": [
+        "GET /receipts/{id}",
+        "GET /reports/{id}"
+      ]
+    },
+    {
+      "attack": "FA101",
+      "reason": "no-own-object",
+      "endpoints": [
+        "GET /admin/invitations/{id}",
+        "GET /recipes/{id}",
+        "GET /teams/{teamId}/docs",
+        "GET /teams/{teamId}/docs/{docId}"
+      ]
+    },
+    {
+      "attack": "FA101",
+      "reason": "owner-cannot-read",
+      "endpoints": [
+        "GET /vouchers/{id}"
+      ]
+    },
+    {
+      "attack": "FA101",
+      "reason": "parent-empty",
+      "endpoints": [
+        "GET /folders/{folderId}/drafts/{draftId}"
+      ]
+    },
+    {
+      "attack": "FA101",
+      "reason": "shared",
+      "endpoints": [
+        "GET /articles/{id}"
+      ]
+    },
+    {
+      "attack": "FA201",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    },
+    {
+      "attack": "FA202",
+      "reason": "nothing-to-compare",
+      "endpoints": [
+        "GET /admin/invitations/{id}",
+        "GET /articles/{id}",
+        "GET /claims/{id}",
+        "GET /folders/{folderId}/drafts",
+        "GET /folders/{folderId}/drafts/{draftId}",
+        "GET /folders/{folderId}/files",
+        "GET /folders/{folderId}/files/{fileId}",
+        "GET /folders/{folderId}/files/{fileId}/history",
+        "GET /folders/{folderId}/notes",
+        "GET /folders/{folderId}/notes/{noteId}",
+        "GET /folders/{folderId}/seals",
+        "GET /letters/{id}",
+        "GET /memos/{id}",
+        "GET /parcels/{id}",
+        "GET /payslips/{id}",
+        "GET /recipes/{id}",
+        "GET /statements/{id}",
+        "GET /teams/{teamId}/docs",
+        "GET /teams/{teamId}/docs/{docId}",
+        "GET /tickets/{id}",
+        "GET /vouchers/{id}"
+      ]
+    },
+    {
+      "attack": "FA202",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    },
+    {
+      "attack": "FA202",
+      "reason": "user-refused",
+      "endpoints": [
+        "GET /admin/invitations",
+        "GET /operations/audit-log"
+      ]
+    },
+    {
+      "attack": "FA203",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    },
+    {
+      "attack": "FA204",
+      "reason": "nothing-to-compare",
+      "endpoints": [
+        "GET /admin/invitations/{id}",
+        "GET /articles/{id}",
+        "GET /claims/{id}",
+        "GET /folders/{folderId}/drafts",
+        "GET /folders/{folderId}/drafts/{draftId}",
+        "GET /folders/{folderId}/files",
+        "GET /folders/{folderId}/files/{fileId}",
+        "GET /folders/{folderId}/files/{fileId}/history",
+        "GET /folders/{folderId}/notes",
+        "GET /folders/{folderId}/notes/{noteId}",
+        "GET /folders/{folderId}/seals",
+        "GET /letters/{id}",
+        "GET /memos/{id}",
+        "GET /parcels/{id}",
+        "GET /payslips/{id}",
+        "GET /recipes/{id}",
+        "GET /statements/{id}",
+        "GET /teams/{teamId}/docs",
+        "GET /teams/{teamId}/docs/{docId}",
+        "GET /tickets/{id}",
+        "GET /vouchers/{id}"
+      ]
+    },
+    {
+      "attack": "FA204",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    },
+    {
+      "attack": "FA204",
+      "reason": "user-refused",
+      "endpoints": [
+        "GET /admin/invitations",
+        "GET /operations/audit-log"
+      ]
+    },
+    {
+      "attack": "FA501",
+      "reason": "nothing-to-compare",
+      "endpoints": [
+        "GET /admin/alerts"
+      ]
+    },
+    {
+      "attack": "FA801",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    },
+    {
+      "attack": "FA802",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    },
+    {
+      "attack": "FA803",
+      "reason": "safe-mode",
+      "endpoints": [
+        "POST /feedback"
+      ]
+    }
+  ]
+}

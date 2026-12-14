@@ -16,18 +16,18 @@ internal sealed class MissingSecurityHeadersProbe : IProbe
     public AttackDescriptor Attack { get; } = new(
         "FA802", ApiRisk.SecurityMisconfiguration, Severity.Low, "The response lacks security headers.");
 
-    public async Task<Finding?> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
+    public async Task<ProbeOutcome> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
     {
         var caller = context.Caller(endpoint);
         var exchange = await context.BaselineAsync(endpoint, caller, cancellationToken).ConfigureAwait(false);
         if (exchange.Outcome != ExchangeOutcome.Completed
             || string.Equals(exchange.Header("X-Content-Type-Options")?.Trim(), "nosniff", StringComparison.OrdinalIgnoreCase))
         {
-            return null;
+            return ProbeOutcome.None;
         }
 
         var missing = Recommended.Where(name => exchange.Header(name) is null).Prepend("X-Content-Type-Options: nosniff");
-        return context.Report(Attack, endpoint, exchange, caller,
-            $"The response ({exchange.StatusText()}) lacks {string.Join(", ", missing)}.");
+        return ProbeOutcome.Found(context.Report(Attack, endpoint, exchange, caller,
+            $"The response ({exchange.StatusText()}) lacks {string.Join(", ", missing)}."));
     }
 }

@@ -62,6 +62,13 @@ internal static class AuthorizationEndpoints
         // FEINT-SAFE: FA101 GET /articles/{id}
         app.MapGet("/articles/{id}", (string id) => Found(OwnedItems.Find(id))).RequireBearerToken();
 
+        app.MapGet("/vouchers", Mine).RequireBearerToken();
+
+        // The list still shows vouchers that were redeemed, and reading one answers 410 Gone, to its owner too: a scan has
+        // no owner's answer to compare with, and says it could not test the endpoint.
+        // FEINT-SAFE: FA101 GET /vouchers/{id}
+        app.MapGet("/vouchers/{id}", (string id) => Results.Problem(statusCode: StatusCodes.Status410Gone)).RequireBearerToken();
+
         app.MapGet("/claims", Mine).RequireBearerToken();
 
         // Customers open each other's claims; the support team's own claims are closed to customers. Only a scan that

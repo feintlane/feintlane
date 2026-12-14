@@ -16,18 +16,27 @@ internal abstract class ForgedTokenProbe : IProbe
 {
     public abstract AttackDescriptor Attack { get; }
 
-    public async Task<Finding?> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
+    public async Task<ProbeOutcome> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
     {
+        // Credentials that are not JSON Web Tokens, such as API keys, cannot be forged this way: the attack does not apply.
         if (JsonWebToken.FirstValid(context) is not { } token)
-            return null;
+        {
+            return endpoint.RequiresCredentials && context.Users.Count == 0
+                ? ProbeOutcome.NotTested(UntestedReason.NeedsUser)
+                : ProbeOutcome.None;
+        }
 
         var anonymous = await context.BaselineAsync(endpoint, Identity.Anonymous, cancellationToken).ConfigureAwait(false);
         if (!anonymous.RefusedCredentials())
-            return null;
+            return ProbeOutcome.None;
 
         var real = await context.BaselineAsync(endpoint, token.Identity, cancellationToken).ConfigureAwait(false);
         if (!real.Succeeded())
-            return null;
+        {
+            return real.Outcome != ExchangeOutcome.Completed ? ProbeOutcome.None
+                : real.RefusedCredentials() ? ProbeOutcome.NotTested(UntestedReason.UserRefused)
+                : ProbeOutcome.NotTested(UntestedReason.NothingToCompare);
+        }
 
         var forged = Forge(token.HeaderSegment, JsonWebToken.ForgedPayload(token.Payload));
         var request = real.Request with
@@ -39,9 +48,9 @@ internal abstract class ForgedTokenProbe : IProbe
         // request's own Authorization header replaces the real one.
         var exchange = await context.SendAsync(request, token.Identity, cancellationToken).ConfigureAwait(false);
         return exchange.Succeeded()
-            ? context.Report(Attack, endpoint, exchange, token.Identity,
-                $"{Evidence(token.Identity.Name)} Without credentials the endpoint answered {anonymous.StatusText()}; with the forged token it answered {exchange.StatusText()}.")
-            : null;
+            ? ProbeOutcome.Found(context.Report(Attack, endpoint, exchange, token.Identity,
+                $"{Evidence(token.Identity.Name)} Without credentials the endpoint answered {anonymous.StatusText()}; with the forged token it answered {exchange.StatusText()}."))
+            : ProbeOutcome.None;
     }
 
     /// <summary>The forged token, from the real token's header segment and claims Feintlane changed.</summary>

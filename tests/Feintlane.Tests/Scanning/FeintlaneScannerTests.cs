@@ -16,7 +16,7 @@ public sealed class FeintlaneScannerTests : IDisposable
         Assert.Equal(SampleApiTarget.Document, result.Document);
         Assert.Equal("http://localhost", result.Target);
         Assert.False(string.IsNullOrWhiteSpace(result.ApiTitle));
-        Assert.Equal(api.Endpoints().Count(endpoint => endpoint.StartsWith("GET ", StringComparison.Ordinal) && !endpoint.Contains("openapi", StringComparison.Ordinal)), result.EndpointCount);
+        Assert.Equal(api.Endpoints().Count(endpoint => !endpoint.StartsWith("TRACE ", StringComparison.Ordinal) && !endpoint.Contains("openapi", StringComparison.Ordinal)), result.EndpointCount);
         Assert.InRange(result.Traffic.Sent, 1, result.Traffic.RequestBudget);
         Assert.False(result.Traffic.BudgetExhausted);
 

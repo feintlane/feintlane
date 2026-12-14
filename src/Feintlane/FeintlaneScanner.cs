@@ -78,7 +78,7 @@ public static class FeintlaneScanner
             return ScanResult.Failure([ErrorCatalog.TargetUnreachable(targetName, traffic.Sent, traffic.TimedOut, traffic.Failed)]);
 
         var result = ScanResult.Success(
-            document, targetName, map, run.Findings, traffic, startedAt, time.GetElapsedTime(started), complete: !run.Cancelled);
+            document, targetName, map, run.Findings, run.NotTested, traffic, startedAt, time.GetElapsedTime(started), complete: !run.Cancelled);
 
         return run.Cancelled ? throw new ScanCanceledException(result, cancellationToken) : result;
     }

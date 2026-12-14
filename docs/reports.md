@@ -44,6 +44,37 @@ What can go wrong, and how you learn about it:
 `Result.Traffic` says how many requests were sent, and how many were not sent or not answered: over budget, in safe
 mode, timed out or failed. An endpoint whose requests were not answered may still have a hole.
 
+## What a scan could not test
+
+A scan without findings means nothing for an endpoint an attack could not run on. `Result.NotTested` lists those, by
+attack and reason: `AttackId`, `Reason` (a code from the table below), `Why` and `Fix` (sentences), and the `Endpoints`.
+An attack counts as tested on an endpoint only when every request it waited for was answered, so a scan that ran out of
+budget, timed out or ran in safe mode names what it missed. An attack that does not apply to an endpoint, such as
+`FA101` on one without an id in its path, is not named. The list is empty when the scan was cancelled: then any endpoint
+may not have been attacked (`Complete` is false). Finding nothing to test is not a failure: the exit code and
+`Succeeded` do not change.
+
+| Reason | What kept the attack from running | What to do |
+| --- | --- | --- |
+| `needs-user` | No signed-in user was given | Give a test user with `--auth` or `--identity` |
+| `needs-second-user` | `FA101` compares what two users can read, and only one was given | Give a second user who owns objects of their own |
+| `needs-admin` | The endpoint is for admins and no admin was given | Give one with `--admin` |
+| `needs-expired-token` | No identity has an expired token; Feintlane cannot make one | Give one with `--identity expired=<token>` |
+| `no-list` | No list in the document in front of the endpoint's ids, so nothing says whose object is whose | Describe the list endpoint in the document, if the API has one |
+| `no-own-object` | No user's list showed an id another user's did not | Give users who each own an object of this kind |
+| `parent-empty` | A list under a user's own parent object showed nothing | Give each user an object under a parent of their own |
+| `owner-cannot-read` | A user could not read an object their own list showed them | Check the users' credentials and that their objects can be read |
+| `user-refused` | The API refused a test user's own credentials (401 or 403) | Check the credentials; an endpoint for another role is out of this attack's reach with an ordinary user |
+| `admin-refused` | The API refused the admin's credentials (401 or 403) | Check the credentials given with `--admin` |
+| `nothing-to-compare` | The request the attack starts from did not succeed, or its answer was empty, such as a sample request for an id that does not exist | Give examples for the endpoint's parameters in the document |
+| `shared` | The endpoint was named with `--shared` | Leave it out of `--shared` if only its owner should read it |
+| `safe-mode` | A request it needed may change data, and the scan ran in safe mode | Scan a test system with `--mode full` |
+| `over-budget` | The request budget ran out | Raise `--budget` |
+| `timed-out` | A request got no answer within the timeout | Check the API's health, or raise `--timeout` |
+| `failed` | A request failed before an answer, such as a dropped connection | Check that the API is reachable |
+
+Reason codes are public, like attack ids: never renamed or reused. The sentences may be reworded.
+
 ## Report formats
 
 Every writer takes a result and a stream; the caller chooses where the report goes. A report describes how to break into
@@ -53,7 +84,8 @@ your API: keep it where you keep other security findings, and do not publish it.
 ### Text: `TextReportWriter`
 
 For a terminal or a CI log. Findings are grouped by attack, the most severe first, each endpoint with its evidence and
-the `curl` command that proves it. It ends with a count by severity and notes on what the scan could not reach.
+the `curl` command that proves it. Then a count by severity, what the scan could not test, by reason with its fix and the
+first five endpoints of each attack, and notes on what it could not reach.
 
 ### JSON: `JsonReportWriter`
 
@@ -72,6 +104,7 @@ removed or changes meaning; new fields can appear in any version.
 | `traffic` | `requestBudget`, `sent`, `timedOut`, `failed`, `notSentInSafeMode`, `notSentOverBudget` |
 | `warnings` | What the document reader could not use |
 | `findings` | Each finding: `attackId`, `title`, `risk` (`API2:2023`), `riskName`, `severity` (`critical` to `info`), `endpoint`, `identity`, `evidence`, and `proof` with `curl`, `curlIsComplete`, `variables`, `statusCode`, `responseHeaders`, `responseExcerpt`, `responseTruncated` |
+| `notTested` | Each attack that could not run on some endpoints: `attackId`, `reason`, `why`, `fix` and `endpoints` (see [above](#what-a-scan-could-not-test)) |
 
 ### SARIF: `SarifReportWriter`
 
@@ -94,3 +127,6 @@ security dashboards.
   shows the alert next to the API's description. Give the document as a path relative to the repository root for the
   link to work. The endpoint is the result's logical location.
 - A fingerprint from the attack id and endpoint keeps an alert the same alert from one scan to the next.
+- What the scan could not test is not a result: each attack and reason is a `warning` in the run's
+  `invocations[0].toolExecutionNotifications`, with the reason code as its `descriptor`, the attack as its
+  `associatedRule`, and the endpoints in its message and in `properties.endpoints`.

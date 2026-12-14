@@ -59,7 +59,7 @@ public sealed class SarifReportWriter : IReportWriter
         json.WriteEndObject();
         json.WriteEndObject();
 
-        WriteInvocation(json, result);
+        WriteInvocation(json, result, ruleIndex);
 
         json.WriteStartArray("results");
         foreach (var finding in result.Findings)
@@ -102,7 +102,7 @@ public sealed class SarifReportWriter : IReportWriter
         json.WriteEndObject();
     }
 
-    private static void WriteInvocation(Utf8JsonWriter json, ScanResult result)
+    private static void WriteInvocation(Utf8JsonWriter json, ScanResult result, Dictionary<string, int> ruleIndex)
     {
         json.WriteStartArray("invocations");
         json.WriteStartObject();
@@ -117,6 +117,33 @@ public sealed class SarifReportWriter : IReportWriter
             json.WriteEndObject();
             json.WriteStartObject("message");
             json.WriteString("text", error.Message);
+            json.WriteEndObject();
+            json.WriteEndObject();
+        }
+
+        // An attack that could not run is a warning about the scan, not a result: it proves nothing about the API.
+        foreach (var attack in result.NotTested)
+        {
+            json.WriteStartObject();
+            json.WriteString("level", "warning");
+            json.WriteStartObject("descriptor");
+            json.WriteString("id", attack.Reason);
+            json.WriteEndObject();
+            json.WriteStartObject("associatedRule");
+            json.WriteString("id", attack.AttackId);
+            if (ruleIndex.TryGetValue(attack.AttackId, out var index))
+                json.WriteNumber("index", index);
+
+            json.WriteEndObject();
+            json.WriteStartObject("message");
+            json.WriteString("text", $"{attack.AttackId} could not run on {string.Join(", ", attack.Endpoints)}. {attack.Why} {attack.Fix}");
+            json.WriteEndObject();
+            json.WriteStartObject("properties");
+            json.WriteStartArray("endpoints");
+            foreach (var endpoint in attack.Endpoints)
+                json.WriteStringValue(endpoint);
+
+            json.WriteEndArray();
             json.WriteEndObject();
             json.WriteEndObject();
         }

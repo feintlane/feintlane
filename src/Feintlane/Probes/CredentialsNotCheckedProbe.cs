@@ -10,15 +10,15 @@ internal sealed class CredentialsNotCheckedProbe : IProbe
     public AttackDescriptor Attack { get; } = new(
         "FA201", ApiRisk.BrokenAuthentication, Severity.High, "The endpoint answers a request without credentials.");
 
-    public async Task<Finding?> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
+    public async Task<ProbeOutcome> ProbeAsync(ProbeContext context, ApiEndpoint endpoint, CancellationToken cancellationToken)
     {
         if (!endpoint.RequiresCredentials)
-            return null;
+            return ProbeOutcome.None;
 
         var anonymous = await context.BaselineAsync(endpoint, Identity.Anonymous, cancellationToken).ConfigureAwait(false);
         return anonymous.Succeeded()
-            ? context.Report(Attack, endpoint, anonymous, Identity.Anonymous,
-                $"The document says {endpoint} needs credentials, but a request without any got {anonymous.StatusText()}.")
-            : null;
+            ? ProbeOutcome.Found(context.Report(Attack, endpoint, anonymous, Identity.Anonymous,
+                $"The document says {endpoint} needs credentials, but a request without any got {anonymous.StatusText()}."))
+            : ProbeOutcome.None;
     }
 }

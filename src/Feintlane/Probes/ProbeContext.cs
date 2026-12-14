@@ -16,6 +16,10 @@ internal sealed class ProbeContext(
     private readonly ConcurrentDictionary<(string, string, string), Lazy<Task<HttpExchange>>> reads = new();
     private readonly FindingBuilder findings = new(new SecretMasker(identities));
 
+    // The attack on one endpoint that is waiting for an answer. Every attack runs in its own asynchronous flow, so this
+    // tells apart attacks that wait for the same shared answer, without each one having to pass a tracker along.
+    private readonly AsyncLocal<UnansweredRequests?> unanswered = new();
+
     public ApiMap Map { get; } = map;
 
     /// <summary>The anonymous identity first, then the ones the user gave, the admin last.</summary>
@@ -37,9 +41,9 @@ internal sealed class ProbeContext(
 
     /// <summary>The endpoint's sample request sent as <paramref name="identity"/>; sent once per scan, then shared.</summary>
     public Task<HttpExchange> BaselineAsync(ApiEndpoint endpoint, Identity identity, CancellationToken cancellationToken) =>
-        baselines.GetOrAdd(
+        NoteAsync(baselines.GetOrAdd(
             (endpoint, identity.Name),
-            _ => new Lazy<Task<HttpExchange>>(() => engine.SendAsync(SampleRequestBuilder.For(endpoint), identity, cancellationToken))).Value;
+            _ => new Lazy<Task<HttpExchange>>(() => engine.SendAsync(SampleRequestBuilder.For(endpoint), identity, cancellationToken))).Value);
 
     /// <summary>
     /// <paramref name="request"/>, a read that changes nothing such as a list, sent as <paramref name="identity"/> once per
@@ -50,9 +54,9 @@ internal sealed class ProbeContext(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(identity);
 
-        return reads.GetOrAdd(
+        return NoteAsync(reads.GetOrAdd(
             (request.Method, request.PathAndQuery, identity.Name),
-            _ => new Lazy<Task<HttpExchange>>(() => engine.SendAsync(request, identity, cancellationToken))).Value;
+            _ => new Lazy<Task<HttpExchange>>(() => engine.SendAsync(request, identity, cancellationToken))).Value);
     }
 
     /// <summary>
@@ -65,7 +69,20 @@ internal sealed class ProbeContext(
             : Identity.Anonymous;
 
     public Task<HttpExchange> SendAsync(ApiRequest request, Identity identity, CancellationToken cancellationToken) =>
-        engine.SendAsync(request, identity, cancellationToken);
+        NoteAsync(engine.SendAsync(request, identity, cancellationToken));
+
+    /// <summary>
+    /// From here on in this asynchronous flow, notes every request an attack waits for that is not answered. Called by
+    /// the runner before each attack on an endpoint.
+    /// </summary>
+    public UnansweredRequests TrackUnanswered() => unanswered.Value = new UnansweredRequests();
+
+    private async Task<HttpExchange> NoteAsync(Task<HttpExchange> sending)
+    {
+        var exchange = await sending.ConfigureAwait(false);
+        unanswered.Value?.Note(exchange);
+        return exchange;
+    }
 
     public Finding Report(AttackDescriptor attack, ApiEndpoint endpoint, HttpExchange exchange, Identity identity, string evidence) =>
         findings.Create(attack, endpoint, exchange, identity, evidence);
