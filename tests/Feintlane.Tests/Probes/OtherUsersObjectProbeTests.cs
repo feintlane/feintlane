@@ -8,7 +8,7 @@ namespace Feintlane.Tests.Probes;
 public sealed class OtherUsersObjectProbeTests : IDisposable
 {
     // The sample API's list endpoints that have an endpoint to read one item.
-    private const int Lists = 8;
+    private const int Lists = 14;
 
     private readonly VulnApiHost api = new();
 
@@ -37,7 +37,42 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
     {
         var (findings, _) = await ScanAsync((first, 1), (second, 1));
 
-        Assert.Equal("GET /letters/{id}", Assert.Single(findings).Endpoint);
+        // Tickets and claims open to support but not the other way round; letters and statements open to everyone.
+        Assert.Equal(["GET /letters/{id}", "GET /statements/{id}"], Endpoints(findings));
+    }
+
+    [Fact]
+    public async Task A_pair_that_proves_nothing_does_not_stop_the_next_pair_from_being_tried()
+    {
+        var (findings, _) = await ScanAsync(("alice", 1), ("support", 1), ("bob", 1));
+
+        Assert.Contains("GET /claims/{id}", Endpoints(findings));
+        Assert.DoesNotContain("GET /tickets/{id}", Endpoints(findings));
+    }
+
+    [Fact]
+    public async Task A_field_is_left_out_only_after_the_owner_saw_it_change()
+    {
+        var (findings, _) = await ScanAsync(("alice", 1), ("bob", 1));
+
+        var statements = Assert.Single(findings, finding => finding.Endpoint == "GET /statements/{id}");
+        Assert.EndsWith("changed between two reads by the object's owner: /traceId.", statements.Evidence, StringComparison.Ordinal);
+        Assert.DoesNotContain("Left out", findings.Single(finding => finding.Endpoint == "GET /letters/{id}").Evidence, StringComparison.Ordinal);
+
+        // A changing field never hides data the user did not get, whose object an answer is about, or a refusal.
+        Assert.DoesNotContain("GET /memos/{id}", Endpoints(findings));
+        Assert.DoesNotContain("GET /dashboards/{id}", Endpoints(findings));
+        Assert.DoesNotContain("GET /payslips/{id}", Endpoints(findings));
+    }
+
+    [Fact]
+    public async Task An_endpoint_whose_answers_differ_only_in_the_id_asked_for_is_not_a_finding()
+    {
+        var (findings, _) = await ScanAsync(("alice", 1), ("bob", 1));
+
+        // Letters repeat the id too, but also hold the owner's data.
+        Assert.DoesNotContain("GET /stamps/{id}", Endpoints(findings));
+        Assert.Contains("GET /letters/{id}", Endpoints(findings));
     }
 
     [Fact]
@@ -56,7 +91,7 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
     {
         var (findings, _) = await ScanAsync(("alice", 1), ("alice", 2), ("bob", 1));
 
-        Assert.Equal("GET /letters/{id}", Assert.Single(findings).Endpoint);
+        Assert.Equal(["GET /claims/{id}", "GET /letters/{id}", "GET /statements/{id}"], Endpoints(findings));
     }
 
     [Fact]
@@ -64,11 +99,27 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
     {
         var (findings, _) = await ScanAsync(("alice", 1), ("bob", 1));
 
-        var finding = Assert.Single(findings);
+        var finding = Assert.Single(findings, finding => finding.Endpoint == "GET /letters/{id}");
         Assert.Equal(ApiRisk.BrokenObjectLevelAuthorization, finding.Risk);
         Assert.Equal("user1", finding.Identity);
         Assert.Contains("/letters/101", finding.Proof.Curl, StringComparison.Ordinal);
         Assert.Contains("answered 401", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(20)]
+    [InlineData(31)]
+    [InlineData(45)]
+    public async Task The_budget_bounds_every_pair_and_every_second_read_and_a_comparison_cut_short_reports_nothing(int budget)
+    {
+        var identities = IdentityParser.Parse(api.Auth(), ["support=Bearer " + api.Token("support", TimeSpan.FromHours(1)), .. api.OtherIdentities()]);
+        var holes = ExpectedFindings.Markers().Where(marker => marker.IsHole && marker.Attack == "FA101").Select(marker => marker.Endpoint).ToList();
+
+        var (findings, sent) = await SampleApiScan.RunAsync(api, [new OtherUsersObjectProbe()], identities, budget);
+
+        Assert.True(sent <= budget, $"{sent} requests sent on a budget of {budget}.");
+        Assert.All(findings, finding => Assert.Contains(finding.Endpoint, holes));
     }
 
     [Theory]
@@ -122,6 +173,9 @@ public sealed class OtherUsersObjectProbeTests : IDisposable
     private Task<(IReadOnlyList<Finding> Findings, int RequestsSent)> ScanAsync(params (string Subject, int Hours)[] users) =>
         SampleApiScan.RunAsync(api, [new OtherUsersObjectProbe()], IdentityParser.Parse(
             null, [.. users.Select((user, index) => $"user{index}=Bearer {api.Token(user.Subject, TimeSpan.FromHours(user.Hours))}")]));
+
+    private static List<string> Endpoints(IEnumerable<Finding> findings) =>
+        [.. findings.Select(finding => finding.Endpoint).Order(StringComparer.Ordinal)];
 
     private static ApiEndpoint Get(string path) => new() { Method = "GET", Path = path, Parameters = [], Security = [] };
 
