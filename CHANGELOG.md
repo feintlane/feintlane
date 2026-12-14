@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- A cancelled scan could still send a few of the requests that were waiting for their turn. Now none is sent after the cancellation.
+
 ## [0.1.1-preview.1] - 2026-12-11
 
 ### Security

@@ -100,6 +100,8 @@ internal sealed class ScanHttpEngine : IDisposable
         await slots.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // The wait can hand out a slot after the scan was cancelled, when one frees up before the cancellation gets here.
+            cancellationToken.ThrowIfCancellationRequested();
             return await SendNowAsync(exchange, identity, cancellationToken).ConfigureAwait(false);
         }
         finally

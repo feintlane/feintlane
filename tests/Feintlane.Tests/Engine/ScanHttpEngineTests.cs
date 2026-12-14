@@ -187,6 +187,27 @@ public sealed class ScanHttpEngineTests
     }
 
     [Fact]
+    public async Task A_request_waiting_for_its_turn_is_not_sent_when_its_turn_comes_after_the_cancellation()
+    {
+        using var handler = new HeldHandler();
+        using var engine = new ScanHttpEngine(
+            ScanTarget.Create("http://localhost", ownershipConfirmed: false), string.Empty, new HttpEngineOptions { MaxConcurrency = 1 },
+            handler, TimeProvider.System, NullLogger.Instance);
+        using var cancellation = new CancellationTokenSource();
+
+        var first = engine.SendAsync(Get("/orders"), Identity.Anonymous, cancellation.Token);
+        var waiting = engine.SendAsync(Get("/orders"), Identity.Anonymous, cancellation.Token);
+
+        // The last callback registered runs first: the first request ends, and frees its slot, before the waiting one is told.
+        using var registration = cancellation.Token.Register(handler.Answer);
+        await cancellation.CancelAsync();
+
+        await first;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+        Assert.Equal(1, handler.Requests);
+    }
+
+    [Fact]
     public async Task Cancelling_the_scan_stops_a_request_at_once()
     {
         await using var api = await TargetApi.StartAsync();
