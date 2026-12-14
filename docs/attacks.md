@@ -59,14 +59,22 @@ left out of the comparison; the finding names them. Anything else that differs, 
 user, means no finding. Answers that are not JSON, or whose shape changes between two reads, are compared byte for byte
 only.
 
-Runs on `GET` endpoints with one id in their path, such as `/orders/{id}` or `/orders/{id}/invoice`, when the document
+Runs on `GET` endpoints with an id in their path, such as `/orders/{id}` or `/orders/{id}/invoice`, when the document
 also has the list in front of it (`GET /orders`). The list is a JSON array, or an object with one array of objects in it.
+
+For an object inside another, such as `/projects/{projectId}/issues/{issueId}`, every id needs its list in front of it
+(`GET /projects`, then `GET /projects/{projectId}/issues`), up to three ids. Feintlane picks a project only one of the
+users sees, and an issue the list under it shows that user. A project both users see says nothing about whose issue is
+whose, so objects under it are not tested. A list under a parent is asked for once per user, however many endpoints read
+from it. Paths whose first list only an admin may read, such as `/users/{userId}/orders/{id}`, are not tested.
+
 Give two **ordinary** users who must not see each other's data, each with at least one object of their own: with one
 user, or with empty lists, FA101 has nothing to compare and reports nothing. Users of the same team or tenant may be
 allowed to read each other's objects, which looks the same as a hole from outside: take them from different tenants.
 
 An endpoint that is meant for every signed-in user, while its list shows only the caller's own objects, also looks the
-same as a hole from outside and is reported.
+same as a hole from outside. Name it with `--shared`, such as `--shared "/articles/*"`, and FA101 leaves it out; every
+other attack still runs on it.
 
 Fix: look the object up by its id **and** the signed-in user, and answer 404 when it is not theirs. Do it in one place,
 such as the query every endpoint uses, so a new endpoint cannot forget it.

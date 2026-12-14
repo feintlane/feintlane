@@ -26,6 +26,7 @@ await new SarifReportWriter().WriteAsync(result, sarif, CancellationToken.None);
 | `Identities` | none | Attacks need a second user (`bob=Bearer <token>`), or an expired token (`expired=Bearer <token>`). |
 | `Admin` | none | You want to know whether ordinary users can call an admin's endpoints (`admin=Bearer <token>`). |
 | `AdminOnly` | none: paths with an `admin` segment | Admin endpoints have paths that do not say so, such as `/reports/*`. |
+| `Shared` | none | An endpoint every signed-in user may read on purpose is reported as one user reading another's object (`/articles/*`). |
 | `Mode` | `Safe`: GET, HEAD, OPTIONS, TRACE | You scan a copy of the API you can throw away and want every method attacked. |
 | `RequestBudget` | 1,000 | The API is large (raise it) or fragile (lower it). |
 | `MaxConcurrency` | 4 | The API limits connections. |
@@ -36,7 +37,7 @@ What can go wrong, and how you learn about it:
 
 - A mistake in the options, such as a target that is not a URL or an identity without a credential, throws
   `FeintlaneException` before any request. Its `Error` has a code from [errors.md](errors.md).
-- A document that cannot be read or fetched, or that has no endpoint for an `AdminOnly` path, gives a result with `Succeeded` false and the reason in `Errors`.
+- A document that cannot be read or fetched, or that has no endpoint for an `AdminOnly` or `Shared` path, gives a result with `Succeeded` false and the reason in `Errors`.
 - Cancelling the token stops sending requests at once and throws `ScanCanceledException`. Its `PartialResult` holds the
   findings proved before the scan stopped, with `Complete` false. Write a report of it like any other result.
 

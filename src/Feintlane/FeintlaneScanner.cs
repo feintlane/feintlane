@@ -8,10 +8,12 @@ namespace Feintlane;
 /// <summary>Scans an API: reads its OpenAPI document, runs every attack on every endpoint and reports what it proved.</summary>
 public static class FeintlaneScanner
 {
+    private const string SharedOption = "--shared";
+
     /// <summary>
     /// Scans the API <paramref name="options"/> name. A configuration mistake, such as a target that is not a URL or an
     /// identity without a credential, throws <see cref="FeintlaneException"/> before any request; a document that cannot
-    /// be read, one without the endpoints <see cref="ScanOptions.AdminOnly"/> names, or a target that answers no request
+    /// be read, one without the endpoints <see cref="ScanOptions.AdminOnly"/> or <see cref="ScanOptions.Shared"/> name, or a target that answers no request
     /// is a failed result.
     /// </summary>
     /// <exception cref="FeintlaneException">The options are not usable.</exception>
@@ -43,6 +45,7 @@ public static class FeintlaneScanner
         var target = ScanTarget.Create(options.Target, options.TargetOwnershipConfirmed);
         var identities = IdentityParser.Parse(options.Auth, options.Identities, options.Admin);
         var adminEndpoints = AdminEndpoints.Create(options.AdminOnly);
+        var shared = PathPatterns.Create(SharedOption, options.Shared);
         if (options.AdminOnly.Count > 0 && options.Admin is null)
             throw new FeintlaneException(ErrorCatalog.AdminOnlyWithoutAdmin());
 
@@ -57,11 +60,14 @@ public static class FeintlaneScanner
             return ScanResult.Failure(loaded.Errors);
 
         var map = loaded.Map;
-        if (adminEndpoints.Unmatched(map) is { } unmatched)
-            return ScanResult.Failure([ErrorCatalog.AdminOnlyMatchesNothing(unmatched)]);
+        foreach (var patterns in new[] { adminEndpoints.Patterns, shared })
+        {
+            if (patterns.Unmatched(map) is { } unmatched)
+                return ScanResult.Failure([ErrorCatalog.PathPatternMatchesNothing(patterns.Option, unmatched)]);
+        }
 
         using var engine = new ScanHttpEngine(target, map.BasePath, engineOptions, handler, time, options.Logger ?? NullLogger.Instance);
-        var context = new ProbeContext(map, identities, adminEndpoints, engine, time);
+        var context = new ProbeContext(map, identities, adminEndpoints, shared, engine, time);
         var run = await new ProbeRunner(ProbeCatalog.All).RunAsync(context, cancellationToken).ConfigureAwait(false);
 
         var traffic = engine.Traffic;

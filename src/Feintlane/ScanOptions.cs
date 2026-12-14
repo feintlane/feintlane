@@ -56,6 +56,13 @@ public sealed record ScanOptions
     public IReadOnlyList<string> AdminOnly { get; init; } = [];
 
     /// <summary>
+    /// Paths every signed-in user may read on purpose, although their list shows each user only their own objects, such as
+    /// <c>/articles/*</c>. Give them when a report shows such an endpoint as one user reading another's object (FA101);
+    /// that attack leaves them out, every other attack still runs on them.
+    /// </summary>
+    public IReadOnlyList<string> Shared { get; init; } = [];
+
+    /// <summary>
     /// <see cref="SafetyMode.Safe"/> by default. <see cref="SafetyMode.Full"/> also sends methods that change or delete
     /// data: use it only on a copy of the API you can throw away.
     /// </summary>

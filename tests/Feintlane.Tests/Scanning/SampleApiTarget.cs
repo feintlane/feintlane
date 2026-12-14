@@ -14,7 +14,8 @@ internal static class SampleApiTarget
         Auth = api.Auth(),
         Identities = api.OtherIdentities(),
         Admin = api.Admin(),
-        AdminOnly = [VulnApiHost.AdminOnly]
+        AdminOnly = [VulnApiHost.AdminOnly],
+        Shared = [VulnApiHost.Shared]
     };
 
     public static Task<ScanResult> ScanAsync(VulnApiHost api, ScanOptions options, HttpMessageHandler? handler = null, CancellationToken cancellationToken = default) =>

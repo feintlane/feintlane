@@ -36,7 +36,7 @@ internal static class SampleTokens
               {SampleUsers.Alice}, expired:  Bearer {expired}
 
             Scan it with:
-              feintlane scan --spec {url}/openapi/v1.json --target {url} --auth "Bearer {valid}" --identity "bob=Bearer {other}" --identity "expired=Bearer {expired}" --admin "admin=Bearer {admin}" --admin-only "/operations/*"
+              feintlane scan --spec {url}/openapi/v1.json --target {url} --auth "Bearer {valid}" --identity "bob=Bearer {other}" --identity "expired=Bearer {expired}" --admin "admin=Bearer {admin}" --admin-only "/operations/*" --shared "/articles/*"
 
             """);
     }

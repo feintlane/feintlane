@@ -50,6 +50,13 @@ internal sealed class ScanCommand
         AllowMultipleArgumentsPerToken = false
     };
 
+    private readonly Option<string[]> shared = new("--shared")
+    {
+        HelpName = "path",
+        Description = "A path every signed-in user may read on purpose, although its list shows each user only their own objects, as the document writes it, with * for anything, such as \"/articles/*\"; repeat for more. The attack that reads another user's object (FA101) leaves it out.",
+        AllowMultipleArgumentsPerToken = false
+    };
+
     private readonly Option<bool> ownTarget = new("--i-own-this-target")
     {
         Description = "Confirms you own the target or are allowed in writing to test it. Needed when it is not this machine or a private network."
@@ -112,7 +119,7 @@ internal sealed class ScanCommand
 
         Command = new Command("scan", "Attacks the API and reports every hole it can prove, each with a curl command that shows it again.")
         {
-            spec, target, auth, identity, admin, adminOnly, ownTarget, mode, budget, concurrency, timeout, failOn, json, sarif
+            spec, target, auth, identity, admin, adminOnly, shared, ownTarget, mode, budget, concurrency, timeout, failOn, json, sarif
         };
         Command.SetAction(RunAsync);
     }
@@ -141,6 +148,7 @@ internal sealed class ScanCommand
             Identities = parsed.GetValue(identity) ?? [],
             Admin = parsed.GetValue(admin),
             AdminOnly = parsed.GetValue(adminOnly) ?? [],
+            Shared = parsed.GetValue(shared) ?? [],
             Mode = parsed.GetValue(mode),
             RequestBudget = parsed.GetValue(budget),
             MaxConcurrency = parsed.GetValue(concurrency),

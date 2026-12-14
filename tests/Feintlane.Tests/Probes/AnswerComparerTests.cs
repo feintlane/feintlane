@@ -58,7 +58,15 @@ public sealed class AnswerComparerTests
     [InlineData("stamp 101 is valid", "stamp 201 is valid", true)]
     [InlineData("letter 101 to the bank", "letter 201 to the landlord", false)]
     public void Answers_that_differ_only_in_the_id_asked_for_are_the_same(string left, string right, bool same) =>
-        Assert.Equal(same, AnswerComparer.Same(Answer(left), Answer(right), leftId: "101", rightId: "201"));
+        Assert.Equal(same, AnswerComparer.Same(Answer(left), Answer(right), leftIds: ["101"], rightIds: ["201"]));
+
+    [Theory]
+    [InlineData("""{"folder":11,"id":1101,"text":"x"}""", """{"folder":12,"id":1201,"text":"x"}""", true)]
+    [InlineData("""{"folder":11,"id":1101,"text":"x"}""", """{"folder":12,"id":1201,"text":"y"}""", false)]
+    [InlineData("""{"folder":11,"id":1101}""", """{"folder":1201,"id":12}""", false)]
+    [InlineData("file 1101 in 11", "file 1201 in 12", true)]
+    public void Answers_that_differ_only_in_every_id_of_a_nested_path_are_the_same(string left, string right, bool same) =>
+        Assert.Equal(same, AnswerComparer.Same(Answer(left), Answer(right), leftIds: ["11", "1101"], rightIds: ["12", "1201"]));
 
     private static HttpExchange Answer(string body) => new()
     {

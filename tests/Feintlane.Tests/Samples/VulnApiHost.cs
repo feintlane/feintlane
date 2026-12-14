@@ -11,6 +11,9 @@ public sealed class VulnApiHost : IDisposable
     /// <summary>The admin endpoints whose path does not say so, as <c>--admin-only</c> takes them.</summary>
     public const string AdminOnly = "/operations/*";
 
+    /// <summary>The endpoints every signed-in user may read on purpose, as <c>--shared</c> takes them.</summary>
+    public const string Shared = "/articles/*";
+
     private readonly WebApplicationFactory<BearerTokens> factory = new();
 
     /// <summary>A handler that sends requests straight to the in-process app, with no port and no network.</summary>

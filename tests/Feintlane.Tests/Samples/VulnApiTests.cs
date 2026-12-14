@@ -149,6 +149,31 @@ public sealed class VulnApiTests(VulnApiHost api) : IClassFixture<VulnApiHost>
     }
 
     [Fact]
+    public async Task A_file_opens_to_any_user_by_its_folder_and_its_id_though_the_folder_does_not()
+    {
+        var (alice, bob) = (api.Token("alice", Hour), api.Token("bob", Hour));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Get("/folders/11/files", bob)).StatusCode);
+        Assert.Contains("Alice's tax return.", await (await Get("/folders/11/files/1101", bob)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await Get("/folders/11/notes/1102", bob)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Get("/folders/11/notes/1102", alice)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Get("/folders/11/files/1101/history", bob)).StatusCode);
+        Assert.Equal("""{"folder":"11","id":"1103","valid":true}""", await (await Get("/folders/11/seals/1103", bob)).Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Team_documents_and_articles_open_to_every_user_who_may_read_them()
+    {
+        var (alice, bob) = (api.Token("alice", Hour), api.Token("bob", Hour));
+
+        Assert.Equal(await (await Get("/teams", alice)).Content.ReadAsStringAsync(), await (await Get("/teams", bob)).Content.ReadAsStringAsync());
+        Assert.DoesNotContain("2101", await (await Get("/teams/21/docs", bob)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Contains("Alice's draft", await (await Get("/teams/21/docs/2101", bob)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await Get("/teams/21/docs/2101", api.Token("support", Hour))).StatusCode);
+        Assert.Contains("Written by alice", await (await Get("/articles/101", bob)).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_memo_shows_its_text_only_to_its_owner()
     {
         var alices = await (await Get("/memos/101", api.Token("alice", Hour))).Content.ReadAsStringAsync();
