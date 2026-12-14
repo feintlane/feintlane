@@ -2,6 +2,11 @@
   "description": "Generated from the FEINT-EXPECT and FEINT-SAFE markers in this folder by ExpectedFindingsTests. Do not edit by hand. A scan of this API must report every finding listed here and nothing else; the safe twins are the endpoints each attack must leave alone.",
   "findings": [
     {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/letters/{id}"
+    },
+    {
       "attack": "FA201",
       "method": "GET",
       "path": "/invoices"
@@ -43,6 +48,36 @@
     }
   ],
   "safeTwins": [
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/badges/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/parcels/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/recipes/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/surveys/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/tickets/{id}"
+    },
+    {
+      "attack": "FA101",
+      "method": "GET",
+      "path": "/wish-lists/{id}"
+    },
     {
       "attack": "FA201",
       "method": "GET",

@@ -39,6 +39,16 @@ public sealed class VulnApiTests(VulnApiHost api) : IClassFixture<VulnApiHost>
     }
 
     [Theory]
+    [InlineData("alice")]
+    [InlineData("bob")]
+    public async Task A_protected_endpoint_knows_whose_token_it_got(string user)
+    {
+        using var orders = JsonDocument.Parse(await (await Get("/orders", api.Token(user, Hour))).Content.ReadAsStringAsync());
+
+        Assert.Equal(user, orders.RootElement.GetProperty("owner").GetString());
+    }
+
+    [Theory]
     [InlineData("/orders", HttpStatusCode.Unauthorized)]
     [InlineData("/invoices", HttpStatusCode.OK)]
     [InlineData("/profile", HttpStatusCode.Unauthorized)]
@@ -78,6 +88,41 @@ public sealed class VulnApiTests(VulnApiHost api) : IClassFixture<VulnApiHost>
         var unsigned = $"{Base64Url.EncodeToString("""{"alg":"none","typ":"JWT"}"""u8)}.{Payload("alice", Hour)}.";
 
         Assert.Equal(expected, (await Get(path, unsigned)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/letters", true, true)]
+    [InlineData("/parcels", false, false)]
+    [InlineData("/recipes", true, true)]
+    [InlineData("/wish-lists", true, true)]
+    [InlineData("/badges", false, false)]
+    [InlineData("/tickets", false, true)]
+    public async Task Only_the_letters_open_to_a_user_whose_list_does_not_show_them(string list, bool opensToBob, bool opensToSupport)
+    {
+        const string AlicesItem = "\"id\":101,";
+        var (alice, bob, support) = (api.Token("alice", Hour), api.Token("bob", Hour), api.Token("support", Hour));
+
+        async Task<bool> Shows(string path, string? token) =>
+            (await (await Get(path, token)).Content.ReadAsStringAsync()).Contains(AlicesItem, StringComparison.Ordinal);
+
+        Assert.True(await Shows(list, alice));
+        Assert.True(await Shows($"{list}/101", alice));
+        Assert.Equal(opensToBob, await Shows($"{list}/101", bob));
+        Assert.Equal(opensToSupport, await Shows($"{list}/101", support));
+
+        // Opening another user's object is a hole unless the API shows it to everyone anyway, in the list or without a token.
+        var shownToEveryone = await Shows(list, bob) || await Shows($"{list}/101", token: null);
+        Assert.Equal(list == "/letters", opensToBob && !shownToEveryone);
+    }
+
+    [Fact]
+    public async Task A_survey_is_the_same_for_every_user_and_every_id()
+    {
+        var alices = await (await Get("/surveys/101", api.Token("alice", Hour))).Content.ReadAsStringAsync();
+        var bobs = await (await Get("/surveys/201", api.Token("bob", Hour))).Content.ReadAsStringAsync();
+
+        Assert.Contains("How did we do?", alices, StringComparison.Ordinal);
+        Assert.Equal(alices, bobs);
     }
 
     [Theory]

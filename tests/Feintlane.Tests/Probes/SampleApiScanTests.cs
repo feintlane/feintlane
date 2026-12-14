@@ -62,7 +62,7 @@ public sealed class SampleApiScanTests : IDisposable
     [Fact]
     public async Task Without_an_expired_token_the_expired_token_attack_sends_nothing()
     {
-        var identities = IdentityParser.Parse($"Bearer {api.Token("alice", TimeSpan.FromHours(1))}", []);
+        var identities = IdentityParser.Parse(api.Auth(), []);
 
         var (findings, sent) = await SampleApiScan.RunAsync(api, [new ExpiredTokenAcceptedProbe()], identities);
 

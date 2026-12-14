@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- `FA101`, a user can read another user's object (broken object level authorization, API1): with two users, Feintlane takes ids from each one's lists and asks for them as the other. It reports an endpoint only when both users read each other's object, with the answer its owner gets, and a request without credentials is refused. See [docs/attacks.md](docs/attacks.md#fa101).
+
 ### Fixed
 
 - A cancelled scan could still send a few of the requests that were waiting for their turn. Now none is sent after the cancellation.

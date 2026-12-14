@@ -23,7 +23,7 @@ await new SarifReportWriter().WriteAsync(result, sarif, CancellationToken.None);
 | `Target` | (required) | |
 | `TargetOwnershipConfirmed` | `false` | The target is not this machine or a private network, and you own it or are allowed in writing to test it. |
 | `Auth` | none: anonymous only | Attacks need a signed-in user, such as the token attacks. |
-| `Identities` | none | Attacks need more users, or an expired token (`expired=Bearer <token>`). |
+| `Identities` | none | Attacks need a second user (`bob=Bearer <token>`), or an expired token (`expired=Bearer <token>`). |
 | `Mode` | `Safe`: GET, HEAD, OPTIONS, TRACE | You scan a copy of the API you can throw away and want every method attacked. |
 | `RequestBudget` | 1,000 | The API is large (raise it) or fragile (lower it). |
 | `MaxConcurrency` | 4 | The API limits connections. |

@@ -5,6 +5,7 @@ internal static class ProbeCatalog
 {
     public static IReadOnlyList<IProbe> All { get; } =
     [
+        new OtherUsersObjectProbe(),
         new CredentialsNotCheckedProbe(),
         new InvalidSignatureAcceptedProbe(),
         new ExpiredTokenAcceptedProbe(),

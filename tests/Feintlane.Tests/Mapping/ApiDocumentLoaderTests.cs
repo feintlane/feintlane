@@ -21,8 +21,13 @@ public sealed class ApiDocumentLoaderTests(VulnApiHost api) : IClassFixture<Vuln
         var documented = api.Endpoints().Where(endpoint => endpoint.StartsWith("GET ", StringComparison.Ordinal) && !endpoint.Contains("/openapi/", StringComparison.Ordinal));
         Assert.Equal(documented.Order(), result.Map.Endpoints.Select(endpoint => endpoint.ToString()).Order());
 
-        var protectedPaths = result.Map.Endpoints.Where(endpoint => endpoint.RequiresCredentials).Select(endpoint => endpoint.Path).Order();
-        Assert.Equal(["/addresses", "/invoices", "/orders", "/payment-methods", "/profile"], protectedPaths);
+        var protectedPaths = result.Map.Endpoints.Where(endpoint => endpoint.RequiresCredentials).Select(endpoint => endpoint.Path).Order(StringComparer.Ordinal);
+        Assert.Equal(
+            [
+                "/addresses", "/badges", "/badges/{id}", "/invoices", "/letters", "/letters/{id}", "/orders", "/parcels", "/parcels/{id}",
+                "/payment-methods", "/profile", "/recipes", "/recipes/{id}", "/surveys", "/surveys/{id}", "/tickets", "/tickets/{id}", "/wish-lists"
+            ],
+            protectedPaths);
         Assert.All(
             result.Map.Endpoints.Where(endpoint => endpoint.RequiresCredentials).SelectMany(endpoint => endpoint.Security).SelectMany(requirement => requirement.Schemes),
             scheme => Assert.Equal(SecuritySchemeKind.Bearer, scheme.Kind));
