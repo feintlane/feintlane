@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 using System.Text;
 using Feintlane.Reports;
 
@@ -32,15 +33,15 @@ internal sealed class ScanCommand
 
     private readonly Option<string[]> identity = new("--identity")
     {
-        HelpName = "name=credential",
-        Description = "Another identity, as <name>=<credential>; repeat for more. Give an expired token, such as expired=Bearer <token>, to test that expired tokens are refused.",
+        HelpName = "name[=credential]",
+        Description = "Another identity; repeat for more. The name alone, such as bob, reads the credential from FEINTLANE_BOB. Give an expired token, such as expired=<token>, to test that expired tokens are refused.",
         AllowMultipleArgumentsPerToken = false
     };
 
     private readonly Option<string?> admin = new("--admin")
     {
-        HelpName = "name=credential",
-        Description = "An admin, as <name>=<credential>, to test whether the ordinary users of --auth and --identity can call the admin's endpoints: those with 'admin' in their path, and those of --admin-only."
+        HelpName = "name[=credential]",
+        Description = "An admin, given like --identity, to test whether the ordinary users of --auth and --identity can call the admin's endpoints: those with 'admin' in their path, and those of --admin-only."
     };
 
     private readonly Option<string[]> adminOnly = new("--admin-only")
@@ -139,27 +140,11 @@ internal sealed class ScanCommand
             return ExitCodes.Failed;
         }
 
-        var options = new ScanOptions
-        {
-            Document = parsed.GetValue(spec)!,
-            Target = parsed.GetValue(target)!,
-            TargetOwnershipConfirmed = parsed.GetValue(ownTarget),
-            Auth = parsed.GetValue(auth) ?? NonEmpty(environment(AuthVariable)),
-            Identities = parsed.GetValue(identity) ?? [],
-            Admin = parsed.GetValue(admin),
-            AdminOnly = parsed.GetValue(adminOnly) ?? [],
-            Shared = parsed.GetValue(shared) ?? [],
-            Mode = parsed.GetValue(mode),
-            RequestBudget = parsed.GetValue(budget),
-            MaxConcurrency = parsed.GetValue(concurrency),
-            RequestTimeout = TimeSpan.FromSeconds(parsed.GetValue(timeout))
-        };
-
         ScanResult result;
         var exitCode = ExitCodes.Clean;
         try
         {
-            result = await scan(options, cancellationToken).ConfigureAwait(false);
+            result = await scan(Options(parsed), cancellationToken).ConfigureAwait(false);
         }
         catch (FeintlaneException exception)
         {
@@ -196,6 +181,38 @@ internal sealed class ScanCommand
         return threshold != FailThreshold.Never && result.Findings.Any(finding => (int)finding.Severity >= (int)Severity(threshold))
             ? ExitCodes.Findings
             : ExitCodes.Clean;
+    }
+
+    private ScanOptions Options(ParseResult parsed) => new()
+    {
+        Document = parsed.GetValue(spec)!,
+        Target = parsed.GetValue(target)!,
+        TargetOwnershipConfirmed = parsed.GetValue(ownTarget),
+        Auth = parsed.GetValue(auth) ?? NonEmpty(environment(AuthVariable)),
+        Identities = [.. (parsed.GetValue(identity) ?? []).Select((given, index) =>
+            WithCredential(given, string.Create(CultureInfo.InvariantCulture, $"Identity {index + 1} (--identity)")))],
+        Admin = parsed.GetValue(admin) is { } given ? WithCredential(given, "The admin (--admin)") : null,
+        AdminOnly = parsed.GetValue(adminOnly) ?? [],
+        Shared = parsed.GetValue(shared) ?? [],
+        Mode = parsed.GetValue(mode),
+        RequestBudget = parsed.GetValue(budget),
+        MaxConcurrency = parsed.GetValue(concurrency),
+        RequestTimeout = TimeSpan.FromSeconds(parsed.GetValue(timeout))
+    };
+
+    /// <summary>
+    /// <paramref name="given"/> as <c>name=credential</c>: as typed, or, when it is a name alone, with the credential from the
+    /// variable the proofs of that identity read.
+    /// </summary>
+    private string WithCredential(string given, string label)
+    {
+        if (given.Contains('=', StringComparison.Ordinal))
+            return given;
+
+        // What was typed may be a credential whose name was forgotten: the error gives its place, never its text.
+        return NonEmpty(environment(ProofVariable.NameFor(given))) is { } credential
+            ? $"{given}={credential}"
+            : throw new FeintlaneException(CliErrorCatalog.CredentialVariableMissing(label));
     }
 
     private static async Task<FeintlaneError?> WriteAsync(string option, FileInfo file, IReportWriter writer, ScanResult result)

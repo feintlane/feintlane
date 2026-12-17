@@ -25,8 +25,9 @@ feintlane scan --spec http://127.0.0.1:5080/openapi/v1.json --target http://127.
 
 The scan must report every finding in [expected-findings.json](expected-findings.json) and nothing else, and name as not
 tested exactly what [expected-untested.json](expected-untested.json) lists. Scripts can
-pass `--TokenFile <path>` to get the tokens as `FEINTLANE_AUTH=...`, `FEINTLANE_BOB_TOKEN=...`,
-`FEINTLANE_ADMIN_TOKEN=...` and `FEINTLANE_EXPIRED_TOKEN=...` lines.
+pass `--TokenFile <path>` to get the tokens as `FEINTLANE_AUTH=...`, `FEINTLANE_BOB=...`,
+`FEINTLANE_ADMIN=...` and `FEINTLANE_EXPIRED=...` lines, which a scan with `--identity bob --identity expired --admin admin`
+reads.
 
 ## The holes
 

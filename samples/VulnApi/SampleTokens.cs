@@ -22,9 +22,10 @@ internal static class SampleTokens
         var admin = tokens.Issue(SampleUsers.Admin, Lifetime);
         var expired = tokens.Issue(SampleUsers.Alice, -Lifetime);
 
-        // GitHub Actions reads NAME=value lines from $GITHUB_ENV; the same lines work as a .env file.
+        // GitHub Actions reads NAME=value lines from $GITHUB_ENV; the same lines work as a .env file. The names are the ones
+        // --identity bob and the other names read, and the proofs of a finding read them too: a token without its scheme.
         if (app.Configuration[FileKey] is { Length: > 0 } file)
-            File.WriteAllText(file, $"FEINTLANE_AUTH=Bearer {valid}\nFEINTLANE_BOB_TOKEN=Bearer {other}\nFEINTLANE_ADMIN_TOKEN=Bearer {admin}\nFEINTLANE_EXPIRED_TOKEN=Bearer {expired}\n");
+            File.WriteAllText(file, $"FEINTLANE_AUTH=Bearer {valid}\nFEINTLANE_BOB={other}\nFEINTLANE_ADMIN={admin}\nFEINTLANE_EXPIRED={expired}\n");
 
         var url = string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}");
         Console.WriteLine($"""

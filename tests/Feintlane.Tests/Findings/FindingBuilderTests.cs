@@ -43,7 +43,7 @@ public sealed class FindingBuilderTests
 
             Assert.DoesNotContain(secret, finding.ToString(), StringComparison.Ordinal);
             Assert.DoesNotContain(secret, finding.Proof.Curl + finding.Proof.ResponseExcerpt, StringComparison.Ordinal);
-            Assert.Contains($"${{{SecretMasker.VariableName(identity.Name)}}}", finding.Proof.ResponseExcerpt, StringComparison.Ordinal);
+            Assert.Contains($"${{{ProofVariable.NameFor(identity.Name)}}}", finding.Proof.ResponseExcerpt, StringComparison.Ordinal);
         }
     }
 
