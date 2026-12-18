@@ -34,6 +34,9 @@ curl -i 'http://localhost:5080/orders/42' -A 'Feintlane/0.1.0 (+https://github.c
 | `query:<name>=<value>` | the value, URL-encoded |
 | `cookie:<name>=<value>` | the cookie's value |
 
+The command reads the same variables for an identity given by its name alone, such as `--identity alice`
+([cli.md](cli.md)): with a bare token in `FEINTLANE_ALICE`, the scan and its proofs share it.
+
 Some attacks send a request built from one of your credentials, such as a token with its claims changed. The header of
 a JSON Web Token is the same for every user and is shown; any other part of your credential in the request is shown as
 `****`, and `Proof.CurlIsComplete` is then `false`: the command shows the request, but you have to put those parts back

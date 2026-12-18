@@ -45,6 +45,95 @@ public sealed class ScanCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Identities_given_by_name_are_read_from_their_variables_and_find_every_hole()
+    {
+        var variables = new Dictionary<string, string>
+        {
+            [ScanCommand.AuthVariable] = api.Auth(),
+            ["FEINTLANE_BOB"] = api.Token("bob", TimeSpan.FromHours(1)),
+            ["FEINTLANE_EXPIRED"] = api.Token("alice", TimeSpan.FromHours(-1)),
+            ["FEINTLANE_ADMIN"] = api.Token("admin", TimeSpan.FromHours(1))
+        };
+        var json = Path.Combine(folder, "report.json");
+
+        var run = await RunAsync(
+            [.. Scan("--identity", "bob", "--identity", "expired", "--admin", "admin", "--admin-only", VulnApiHost.AdminOnly, "--shared", VulnApiHost.Shared), "--json", json],
+            variables.GetValueOrDefault);
+
+        Assert.Equal(ExitCodes.Findings, run.ExitCode);
+        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(json));
+        var findings = report.RootElement.GetProperty("findings").EnumerateArray().ToList();
+        Assert.Equal(ExpectedFindings.Markers().Count(marker => marker.IsHole), findings.Count);
+
+        // The proofs read the variables the scan read, so one export serves both.
+        var read = findings.SelectMany(finding => finding.GetProperty("proof").GetProperty("variables").EnumerateArray())
+            .Select(variable => variable.GetProperty("name").GetString()!)
+            .Where(name => name != "FEINTLANE_DEFAULT").ToHashSet();
+        Assert.Contains("FEINTLANE_BOB", read);
+        Assert.Subset(variables.Keys.ToHashSet(), read);
+    }
+
+    [Theory]
+    [InlineData("bob", "FEINTLANE_BOB")]
+    [InlineData("second-user", "FEINTLANE_SECOND_USER")]
+    public async Task A_name_alone_takes_its_credential_from_the_variable_named_after_it(string name, string variable)
+    {
+        var token = Guid.NewGuid().ToString("N");
+
+        // A value with '=' in it, such as a header's, must reach the scan whole.
+        var options = await OptionsAsync(["--identity", name, "--admin", "admin"], asked =>
+            asked == variable ? $"header:X-Api-Key={token}" : asked == "FEINTLANE_ADMIN" ? $"Bearer {token}" : null);
+
+        Assert.Equal($"{name}=header:X-Api-Key={token}", Assert.Single(options.Identities));
+        Assert.Equal($"admin=Bearer {token}", options.Admin);
+    }
+
+    [Fact]
+    public async Task A_credential_typed_after_the_name_wins_over_the_variable()
+    {
+        var typed = Guid.NewGuid().ToString("N");
+
+        var options = await OptionsAsync(["--identity", $"bob={typed}"], _ => Guid.NewGuid().ToString("N"));
+
+        Assert.Equal($"bob={typed}", Assert.Single(options.Identities));
+    }
+
+    [Theory]
+    [InlineData("--identity", null, "Identity 2 (--identity)")]
+    [InlineData("--identity", " ", "Identity 2 (--identity)")]
+    [InlineData("--admin", null, "The admin (--admin)")]
+    public async Task A_name_whose_variable_is_missing_or_empty_fails_with_FL6004_before_scanning_and_is_not_printed(string option, string? value, string place)
+    {
+        // A credential typed without its name looks like a name: it must not reach the terminal, in capitals or not.
+        var typed = Guid.NewGuid().ToString("N");
+        var scanned = false;
+
+        var run = await RunAsync([.. Scan("--identity", "carol=x", option, typed)], _ => value, (_, _) =>
+        {
+            scanned = true;
+            throw new InvalidOperationException();
+        });
+
+        Assert.Equal(ExitCodes.Failed, run.ExitCode);
+        Assert.Contains($"{CliErrorCodes.CredentialVariableMissing}: {place} ", run.Error);
+        Assert.DoesNotContain(typed, run.Error + run.Output, StringComparison.OrdinalIgnoreCase);
+        Assert.False(scanned);
+    }
+
+    [Fact]
+    public async Task A_credential_in_a_variable_that_cannot_be_read_is_not_printed()
+    {
+        var secret = Guid.NewGuid().ToString("N");
+
+        var run = await RunAsync(Scan("--identity", "bob"), name => name == "FEINTLANE_BOB" ? $"Bearer {secret} {secret}" : null);
+
+        Assert.Equal(ExitCodes.Failed, run.ExitCode);
+        Assert.Contains($"{ErrorCodes.IdentityMalformed}: ", run.Error);
+        Assert.Contains("'bob'", run.Error);
+        Assert.DoesNotContain(secret, run.Error + run.Output);
+    }
+
+    [Fact]
     public async Task The_json_and_sarif_reports_are_written_where_asked()
     {
         var json = Path.Combine(folder, "report.json");
@@ -180,6 +269,19 @@ public sealed class ScanCommandTests : IDisposable
 
     private Task<ScanResult> ScanAsync(ScanOptions options, CancellationToken cancellationToken) =>
         FeintlaneScanner.ScanAsync(options, api.CreateHandler(), TimeProvider.System, cancellationToken);
+
+    /// <summary>The options the command would scan with.</summary>
+    private async Task<ScanOptions> OptionsAsync(string[] more, Func<string, string?> environment)
+    {
+        ScanOptions? given = null;
+        await RunAsync(Scan(more), environment, (options, _) =>
+        {
+            given = options;
+            throw new FeintlaneException(CliErrorCatalog.ArgumentNotRecognized(1));
+        });
+
+        return Assert.IsType<ScanOptions>(given);
+    }
 
     private async Task<(int ExitCode, string Output, string Error)> RunAsync(
         string[] args, Func<string, string?>? environment = null, ScanRunner? scan = null, CancellationToken cancellationToken = default)

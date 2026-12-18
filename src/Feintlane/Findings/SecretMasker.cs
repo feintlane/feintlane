@@ -25,7 +25,7 @@ internal sealed class SecretMasker
             if (identity.Credential is not { } credential)
                 continue;
 
-            var name = VariableName(identity.Name);
+            var name = ProofVariable.NameFor(identity.Name);
             var secret = SecretPart(credential);
             variables[name] = new ProofVariable(name, Describe(identity.Name, credential));
             secrets.Add((secret, new(name, IsVariable: true)));
@@ -42,10 +42,6 @@ internal sealed class SecretMasker
         // The longest first, so a whole token is replaced before any of its segments is.
         secrets.Sort((left, right) => right.Value.Length.CompareTo(left.Value.Length));
     }
-
-    /// <summary>The variable a proof reads <paramref name="identity"/>'s credential from: <c>FEINTLANE_ALICE</c>.</summary>
-    public static string VariableName(string identity) =>
-        "FEINTLANE_" + identity.ToUpperInvariant().Replace('-', '_');
 
     /// <summary>
     /// The part of a credential that is secret: the token after <c>Bearer</c> or <c>Basic</c>, or the whole value of a key.

@@ -3,23 +3,15 @@ not test exactly what a scan in the tests could not.
 
 Usage: check-sample-scan.py <report.json> <expected-findings.json> <expected-untested.json>
 
-Each proof's curl command is run with real curl, with the identities' credentials in the variables the report names,
-and must get the status code the report recorded. Credentials come from FEINTLANE_AUTH,
-FEINTLANE_BOB_TOKEN, FEINTLANE_ADMIN_TOKEN and FEINTLANE_EXPIRED_TOKEN.
+Each proof's curl command is run with real curl and must get the status code the report recorded. It reads the
+credentials from the variables the scan read them from, such as FEINTLANE_BOB; only the identity 'default' differs, as
+--auth is read from FEINTLANE_AUTH, with its scheme.
 """
 
 import json
 import os
 import subprocess
 import sys
-
-# The identity a proof variable belongs to, and the environment variable its credential is read from.
-CREDENTIALS = {
-    "FEINTLANE_DEFAULT": "FEINTLANE_AUTH",
-    "FEINTLANE_BOB": "FEINTLANE_BOB_TOKEN",
-    "FEINTLANE_ADMIN": "FEINTLANE_ADMIN_TOKEN",
-    "FEINTLANE_EXPIRED": "FEINTLANE_EXPIRED_TOKEN",
-}
 
 
 def main(report_path, expected_path, untested_path):
@@ -29,6 +21,9 @@ def main(report_path, expected_path, untested_path):
         expected = json.load(file)
     with open(untested_path, encoding="utf-8") as file:
         expected_untested = json.load(file)
+
+    environment = dict(os.environ)
+    environment["FEINTLANE_DEFAULT"] = environment["FEINTLANE_AUTH"].split(" ", 1)[1]
 
     problems = []
     if not report["succeeded"] or not report["complete"]:
@@ -46,10 +41,10 @@ def main(report_path, expected_path, untested_path):
             problems.append(f"{name}: the proof is not complete")
             continue
 
-        environment = dict(os.environ)
-        for variable in proof["variables"]:
-            credential = os.environ[CREDENTIALS[variable["name"]]]
-            environment[variable["name"]] = credential.split(" ", 1)[1]
+        missing = [variable["name"] for variable in proof["variables"] if not environment.get(variable["name"])]
+        if missing:
+            problems.append(f"{name}: the proof reads {', '.join(missing)}, which the scan did not")
+            continue
 
         run = subprocess.run(["sh", "-c", proof["curl"]], env=environment, capture_output=True, text=True, timeout=30)
         status_line = run.stdout.splitlines()[0] if run.stdout else ""
